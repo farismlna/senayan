@@ -9681,8 +9681,8 @@ MonoBehaviour:
   location: {fileID: 1431359423}
   iceBox: {fileID: 1431359424}
   perfectCast: {fileID: 163658677}
-  musicFishing: {fileID: 0}
-  musicTitle: {fileID: 0}
+  musicFishing: {fileID: 8300000, guid: 57d2eefe22a843541833be3c3f20bd51, type: 3}
+  musicTitle: {fileID: 8300000, guid: c134612244b6cb748ba688508bbe06b6, type: 3}
   ambienceWaves: {fileID: 8300000, guid: 7f6025571676b8248b35496be66051e0, type: 3}
   sfxCast: {fileID: 8300000, guid: b834663951b8c524fac8395a4c11cf78, type: 3}
   sfxSplashSmall: {fileID: 8300000, guid: 844436affc407c4428ead752b7008a69, type: 3}
@@ -9697,10 +9697,10 @@ MonoBehaviour:
   sfxLiveBait: {fileID: 8300000, guid: 8dceecc6a09899b4a8ae74ec32a3dc1a, type: 3}
   sfxLineSnapped: {fileID: 8300000, guid: 41d62b32f2e39eb43ab58ba81d24cd26, type: 3}
   sfxCashier: {fileID: 8300000, guid: c4904e6f2f4e6f34da7adf5e61472970, type: 3}
-  sfxBoat: {fileID: 0}
-  sfxMagrib: {fileID: 0}
-  sfxWin: {fileID: 0}
-  sfxLose: {fileID: 0}
+  sfxBoat: {fileID: 8300000, guid: 5005dbfd640109544910861066f18e03, type: 3}
+  sfxMagrib: {fileID: 8300000, guid: 61153fcfff789b14fbf1a0d0b5e8064b, type: 3}
+  sfxWin: {fileID: 8300000, guid: 3ab15ed8422bf304eacc7ecbc7f064b0, type: 3}
+  sfxLose: {fileID: 8300000, guid: 4270495999da9884fa7f25a36c861b65, type: 3}
   sfxCatchByTier:
   - {fileID: 8300000, guid: f88406bc286fb4f4190ba52551037cee, type: 3}
   - {fileID: 8300000, guid: 82beb8c4f69d50d459d2ee4602cf070f, type: 3}
@@ -9710,7 +9710,7 @@ MonoBehaviour:
   tensionThreshold: 0.75
   tensionInterval: 0.6
   sfxBoxOpen: {fileID: 8300000, guid: c8fdf83b9211ec04596b99c2d5239fde, type: 3}
-  sfxMagribWarning: {fileID: 0}
+  sfxMagribWarning: {fileID: 8300000, guid: 45789a3512143544a96d0aa6332b8d23, type: 3}
   sfxPerfect: {fileID: 8300000, guid: da31579066f158f46865f117442a4591, type: 3}
 --- !u!4 &630905929
 Transform:
@@ -12135,6 +12135,8 @@ MonoBehaviour:
   messageText: {fileID: 1294890359}
   nextButton: {fileID: 918117282}
   skipButton: {fileID: 267285886}
+  stepCounterText: {fileID: 0}
+  stepCounterFormat: Langkah {0}/{1}
   highlight: {fileID: 1292809581}
   highlightPadding: 16
   steps:
@@ -25044,6 +25046,9 @@ MonoBehaviour:
   toLautText: Ke Zona Laut
   toPantaiText: Ke Zona Pantai
   lautLockedText: Zona Laut (Terkunci)
+  dayCycle: {fileID: 885026868}
+  minimumText: {fileID: 0}
+  minimumFormat: 'Setoran Min. Hari Ini: {0}'
   moneyCountDuration: 0.6
   boxFullColor: {r: 0.9, g: 0.2, b: 0.15, a: 1}
 --- !u!114 &1777551406
