@@ -24,9 +24,9 @@ public class BiteSystem : MonoBehaviour
     [Tooltip("Sampah yang bisa tersangkut kalau melempar tanpa umpan")]
     [SerializeField] private FishData[] junkList;
 
-    [Header("Umpan (sementara, sebelum ada sistem umpan)")]
-    [Tooltip("Dengan umpan, sampah tidak akan tersangkut")]
-    [SerializeField] private bool hasBait = false;
+    [Header("Umpan")]
+    [Tooltip("Tas umpan. Dengan umpan, sampah tidak akan tersangkut")]
+    [SerializeField] private BaitBag baitBag;
     [Tooltip("Peluang sampah tersangkut kalau tanpa umpan")]
     [SerializeField, Range(0f, 1f)] private float junkChance = 0.2f;
 
@@ -64,6 +64,7 @@ public class BiteSystem : MonoBehaviour
     private FishData bitingFish;
     private float bitingWeight;
     private Coroutine waitRoutine;
+    private BaitBag.BaitType activeBait; // umpan yang terpasang di lemparan ini
 
     private void OnEnable()
     {
@@ -117,6 +118,8 @@ public class BiteSystem : MonoBehaviour
     private void HandleBobberLanded(float depth)
     {
         LiveBaitTier = 0;
+        activeBait = baitBag != null ? baitBag.UseSelected() : BaitBag.BaitType.None;
+        if (activeBait != BaitBag.BaitType.None) Debug.Log($"Pakai umpan {activeBait}");
         StartWaiting();
     }
 
@@ -244,13 +247,25 @@ public class BiteSystem : MonoBehaviour
             return candidates.Count > 0 ? candidates[Random.Range(0, candidates.Count)] : null;
         }
 
+        bool hasBait = activeBait != BaitBag.BaitType.None;
         if (!hasBait && junkList.Length > 0 && Random.value < junkChance)
             return junkList[Random.Range(0, junkList.Length)];
 
+        // Ikan di zona dan kedalaman ini. Kalau pakai umpan, hanya tier yang tertarik umpan itu.
         foreach (FishData fish in fishList)
         {
-            if (fish.zone == currentZone && fish.CanBiteAt(depth))
+            if (fish.zone == currentZone && fish.CanBiteAt(depth) && (!hasBait || baitBag.Attracts(activeBait, fish.tier)))
                 candidates.Add(fish);
+        }
+
+        // Umpan tidak cocok dengan ikan di kedalaman ini: ikan biasa tetap datang (umpannya sia-sia).
+        if (candidates.Count == 0 && hasBait)
+        {
+            foreach (FishData fish in fishList)
+            {
+                if (fish.zone == currentZone && fish.CanBiteAt(depth))
+                    candidates.Add(fish);
+            }
         }
 
         if (candidates.Count == 0) return null;

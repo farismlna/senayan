@@ -18,6 +18,8 @@ public class DayCycle : MonoBehaviour
     [SerializeField] private Wallet wallet;
     [SerializeField] private Debt debt;
     [SerializeField] private Shop shop;
+    [SerializeField] private BaitBag baitBag;
+    [SerializeField] private TackleStock tackle;
 
     [Header("Waktu")]
     [SerializeField] private int totalDays = 3;
@@ -43,6 +45,25 @@ public class DayCycle : MonoBehaviour
     private int savedMoney;
     private int savedDebt;
     private int[] savedLevels;
+    private int[] savedBait;
+
+    private void OnEnable()
+    {
+        tackle.OnEmpty += HandleTackleEmpty;
+    }
+
+    private void OnDisable()
+    {
+        tackle.OnEmpty -= HandleTackleEmpty;
+    }
+
+    // Set pancing habis: hari langsung berakhir (magrib dimulai setelah kail kembali).
+    private void HandleTackleEmpty()
+    {
+        if (Current != Phase.Playing) return;
+        Debug.Log("Set pancing habis! Hari berakhir lebih cepat.");
+        TimeLeft = 0f;
+    }
 
     private void Start()
     {
@@ -77,6 +98,7 @@ public class DayCycle : MonoBehaviour
         Day = day;
         TimeLeft = dayDuration;
         Current = Phase.Playing;
+        tackle.Refill(); // stok set pancing penuh lagi tiap pagi
 
         // Hari 1 langsung di laut. Hari berikutnya mulai di dermaga supaya bisa belanja dulu.
         location.SetPlaceInstant(day == 1 ? LocationController.Place.Sea : LocationController.Place.Dock);
@@ -146,6 +168,7 @@ public class DayCycle : MonoBehaviour
         debt.SetRemaining(savedDebt);
         var types = (Shop.UpgradeType[])Enum.GetValues(typeof(Shop.UpgradeType));
         for (int i = 0; i < types.Length; i++) shop.SetLevel(types[i], savedLevels[i]);
+        baitBag.SetCounts(savedBait);
         iceBox.TakeAll(); // box es kosong lagi
 
         BeginDay(Day);
@@ -164,5 +187,6 @@ public class DayCycle : MonoBehaviour
         var types = (Shop.UpgradeType[])Enum.GetValues(typeof(Shop.UpgradeType));
         savedLevels = new int[types.Length];
         for (int i = 0; i < types.Length; i++) savedLevels[i] = shop.Get(types[i]).level;
+        savedBait = baitBag.GetCounts();
     }
 }

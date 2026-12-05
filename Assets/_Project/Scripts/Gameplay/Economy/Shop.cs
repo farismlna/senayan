@@ -37,8 +37,23 @@ public class Shop : MonoBehaviour
         new Upgrade { type = UpgradeType.BoxEs, prices = new[] { 20000, 60000 } },
     };
 
+    // Barang habis pakai (bukan upgrade).
+    public enum ItemType { UmpanMerah, UmpanKuning, SetPancing }
+
+    [Header("Barang Habis Pakai")]
+    [SerializeField] private BaitBag baitBag;
+    [SerializeField] private TackleStock tackle;
+    [Tooltip("Harga satu umpan merah")]
+    [SerializeField] private int merahPrice = 2000;
+    [Tooltip("Harga satu umpan kuning")]
+    [SerializeField] private int kuningPrice = 6000;
+    [Tooltip("Harga satu set pancing (tidak bisa melebihi stok maksimal)")]
+    [SerializeField] private int tacklePrice = 5000;
+
     // Dikirim setelah berhasil membeli: jenis alat dan level barunya.
     public event Action<UpgradeType, int> OnUpgraded;
+    // Dikirim setelah berhasil membeli barang habis pakai.
+    public event Action<ItemType> OnItemBought;
 
     private void Start()
     {
@@ -71,6 +86,49 @@ public class Shop : MonoBehaviour
         Apply(up);
         Debug.Log($"Upgrade {type} ke level {up.level}. Sisa uang {MoneyFormat.ToRupiah(wallet.Money)}");
         OnUpgraded?.Invoke(type, up.level);
+    }
+
+    public int GetItemPrice(ItemType item)
+    {
+        switch (item)
+        {
+            case ItemType.UmpanMerah: return merahPrice;
+            case ItemType.UmpanKuning: return kuningPrice;
+            default: return tacklePrice;
+        }
+    }
+
+    // Jumlah yang sudah dimiliki pemain (untuk ditampilkan di toko).
+    public int GetItemOwned(ItemType item)
+    {
+        switch (item)
+        {
+            case ItemType.UmpanMerah: return baitBag.Count(BaitBag.BaitType.Merah);
+            case ItemType.UmpanKuning: return baitBag.Count(BaitBag.BaitType.Kuning);
+            default: return tackle.Count;
+        }
+    }
+
+    public bool CanBuyItem(ItemType item)
+    {
+        if (!location.IsAtDock || wallet.Money < GetItemPrice(item)) return false;
+        if (item == ItemType.SetPancing && tackle.IsFull) return false;
+        return true;
+    }
+
+    public void BuyItem(ItemType item)
+    {
+        if (!CanBuyItem(item)) return;
+
+        wallet.TrySpend(GetItemPrice(item));
+        switch (item)
+        {
+            case ItemType.UmpanMerah: baitBag.Add(BaitBag.BaitType.Merah, 1); break;
+            case ItemType.UmpanKuning: baitBag.Add(BaitBag.BaitType.Kuning, 1); break;
+            case ItemType.SetPancing: tackle.AddOne(); break;
+        }
+        Debug.Log($"Beli {item}. Sisa uang {MoneyFormat.ToRupiah(wallet.Money)}");
+        OnItemBought?.Invoke(item);
     }
 
     // Atur level langsung tanpa bayar (dipakai saat "Ulangi hari ini").

@@ -1,0 +1,50 @@
+using DG.Tweening;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Satu baris barang habis pakai di toko (umpan merah, umpan kuning, set pancing).
+// Mirip ShopRowUI, tapi menampilkan jumlah yang dimiliki, bukan level.
+public class ShopItemRowUI : MonoBehaviour
+{
+    [Header("Sumber Data")]
+    [SerializeField] private Shop shop;
+    [SerializeField] private Shop.ItemType item;
+
+    [Header("Tampilan")]
+    [Tooltip("Jumlah yang dimiliki, misalnya \"x3\"")]
+    [SerializeField] private Text ownedText;
+    [SerializeField] private Button buyButton;
+    [Tooltip("Teks di dalam tombol beli (harga)")]
+    [SerializeField] private Text priceText;
+
+    private void OnEnable()
+    {
+        buyButton.onClick.AddListener(HandleClick);
+        shop.OnItemBought += HandleBought;
+    }
+
+    private void OnDisable()
+    {
+        buyButton.onClick.RemoveListener(HandleClick);
+        shop.OnItemBought -= HandleBought;
+    }
+
+    private void Update()
+    {
+        ownedText.text = $"x{shop.GetItemOwned(item)}";
+        priceText.text = MoneyFormat.ToRupiah(shop.GetItemPrice(item));
+        buyButton.interactable = shop.CanBuyItem(item);
+    }
+
+    private void HandleClick()
+    {
+        shop.BuyItem(item);
+    }
+
+    private void HandleBought(Shop.ItemType bought)
+    {
+        if (bought != item) return;
+        transform.DOKill(true);
+        transform.DOPunchScale(Vector3.one * 0.1f, 0.3f, 6).SetLink(gameObject);
+    }
+}
