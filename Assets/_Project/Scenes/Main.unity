@@ -4388,10 +4388,10 @@ MonoBehaviour:
   waitingLabel: MENUNGGU
   bitingLabel: DISAMBAR!
   liveBaitLabel: UMPAN HIDUP
-  chargingHint: Lepas SPASI
-  waitingHint: SPASI = gulung
-  bitingHint: Tekan SPASI!
-  liveBaitHint: Ikan besar datang!
+  chargingHint: Lepas SPASI untuk lempar
+  waitingHint: SPASI = tarik kail
+  bitingHint: TEKAN SPASI!
+  liveBaitHint: Ikan besar mendekat!
 --- !u!225 &307844758
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -8694,10 +8694,10 @@ MonoBehaviour:
   reasonText: {fileID: 1666358268}
   statsText: {fileID: 1632097502}
   titleFormat: Hari {0}
-  reasonTimeUp: Waktu habis
+  reasonTimeUp: "Waktu habis \u2014 Magrib tiba"
   reasonTackle: Set pancing habis
-  emptyLabel: Tidak ada tangkapan
-  statsFormat: Didapat {0} ikan, lepas {1}
+  emptyLabel: Belum ada ikan terjual
+  statsFormat: "Didapat {0} ikan \xB7 Lepas {1}"
   lineFormat: '{0} x{1}'
 --- !u!225 &664462606
 CanvasGroup:
@@ -10358,36 +10358,38 @@ MonoBehaviour:
   highlightPadding: 16
   steps:
   - step: 0
-    text: '[Placeholder] Tahan SPASI, lalu lepas saat panel kedalaman menunjukkan
-      kedalaman yang kamu mau.'
+    text: Tahan SPASI untuk mengatur kedalaman lemparan, lalu lepas untuk melempar
+      kail.
     highlightTarget: {fileID: 307844756}
   - step: 1
-    text: '[Placeholder] Tunggu pelampung tenggelam. Belum tentu langsung ada ikan.'
+    text: Tunggu pelampung tenggelam tanda ikan menyambar. Tekan SPASI jika ingin
+      menarik kail lebih cepat.
     highlightTarget: {fileID: 307844756}
   - step: 2
-    text: '[Placeholder] Pelampung tenggelam! Tekan SPASI sekarang!'
+    text: Ada sambaran! Segera tekan SPASI sekarang untuk mengait ikan!
     highlightTarget: {fileID: 0}
   - step: 3
-    text: '[Placeholder] Tahan SPASI supaya kotak naik, lepas supaya turun. Jaga
-      ikan di dalam kotak sampai bar penuh.'
+    text: "Tahan SPASI agar kotak naik, lepas agar turun. Jaga ikan di dalam kotak
+      sampai bar penuh \u2014 awas senar terlalu tegang!"
     highlightTarget: {fileID: 337402795}
   - step: 4
-    text: '[Placeholder] Tekan SPASI tepat saat not masuk lingkaran.'
+    text: Tarikan terakhir! Tekan SPASI tepat saat not masuk ke lingkaran target.
     highlightTarget: {fileID: 961981587}
   - step: 5
-    text: '[Placeholder] Kalah melawan ikan kecil? Ikan itu jadi UMPAN HIDUP (pelampung
-      kuning), lalu ikan yang lebih besar datang.'
+    text: 'Tips: Jika gagal menarik ikan kecil, ikan itu bisa menjadi UMPAN HIDUP
+      (pelampung kuning) yang memancing ikan lebih besar.'
     highlightTarget: {fileID: 0}
   - step: 6
-    text: '[Placeholder] Ikan masuk box es. Tekan I untuk membuka box es.'
+    text: Tangkapan masuk ke Box Es. Tekan I atau klik tombol Box Es untuk menata
+      ikan.
     highlightTarget: {fileID: 526334440}
   - step: 7
-    text: '[Placeholder] Klik ikan untuk memindah, Q untuk memutar. Tekan Esc untuk
-      menutup.'
+    text: "Klik kiri ikan untuk memindahkan, Q atau Klik Kanan untuk memutar 90\xB0.
+      Tekan I / Esc atau Tutup jika selesai."
     highlightTarget: {fileID: 0}
   - step: 8
-    text: '[Placeholder] Jual ikan dan belanja di Dermaga. Saat magrib, setor ke
-      Juragan. Waktu mulai berjalan!'
+    text: Jual hasil tangkapan dan upgrade alat di Dermaga. Sebelum magrib, siapkan
+      uang setoran untuk Juragan. Waktu mulai berjalan!
     highlightTarget: {fileID: 488737990}
 --- !u!225 &832027708
 CanvasGroup:
@@ -11803,7 +11805,7 @@ MonoBehaviour:
   pendingColor: {r: 1, g: 1, b: 1, a: 1}
   missedColor: {r: 0.9, g: 0.2, b: 0.15, a: 1}
   missText: {fileID: 1684550256}
-  missLabel: Meleset
+  missLabel: Meleset!
 --- !u!225 &961981589
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -12998,8 +13000,8 @@ MonoBehaviour:
   titleText: {fileID: 1237294935}
   retryDayButton: {fileID: 1164270877}
   restartButton: {fileID: 1024027758}
-  wonTitle: LUNAS!
-  lostTitle: GAGAL
+  wonTitle: UTANG LUNAS!
+  lostTitle: GAGAL SETOR
 --- !u!225 &1059319813
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -15693,12 +15695,12 @@ MonoBehaviour:
   goodColor: {r: 0.6, g: 0.95, b: 0.5, a: 1}
   liveBaitColor: {r: 1, g: 0.8, b: 0.2, a: 1}
   badColor: {r: 1, g: 0.5, b: 0.4, a: 1}
-  caughtFormat: Dapat {0}! {1:0.0} kg  {2}
-  junkFormat: 'Dapat sampah: {0}  {2}'
-  liveBaitFormat: '{0} terluka, jadi UMPAN HIDUP! Ikan lebih besar datang...'
-  escapedFormat: '{0} lepas.'
+  caughtFormat: "Dapat {0}! {1:0.0} kg \u2014 {2}"
+  junkFormat: 'Dapat sampah: {0} ({2})'
+  liveBaitFormat: '{0} jadi UMPAN HIDUP! Ikan lebih besar mendekat...'
+  escapedFormat: '{0} berhasil lepas.'
   snappedText: Senar putus! Set pancing berkurang.
-  missedText: Terlambat! Ikannya pergi.
+  missedText: Terlambat! Ikan keburu pergi.
 --- !u!225 &1318584775
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -19434,7 +19436,7 @@ MonoBehaviour:
   fillPercentText: {fileID: 349679894}
   fillBar: {fileID: 904297096}
   titleLabel: BOX ES
-  valueLabel: Nilai
+  valueLabel: Estimasi Nilai
 --- !u!225 &1619418565
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -21268,7 +21270,7 @@ MonoBehaviour:
   zoneLabel: {fileID: 2007854047}
   toLautText: Ke Zona Laut
   toPantaiText: Ke Zona Pantai
-  lautLockedText: Zona Laut terkunci
+  lautLockedText: Zona Laut (Terkunci)
   moneyCountDuration: 0.6
   boxFullColor: {r: 0.9, g: 0.2, b: 0.15, a: 1}
 --- !u!114 &1777551406
@@ -22483,7 +22485,7 @@ MonoBehaviour:
   - Kuning
   selectedScale: 1.15
   tackleText: {fileID: 1200752170}
-  tackleLabel: Set pancing
+  tackleLabel: Set Pancing
 --- !u!114 &1877528847
 MonoBehaviour:
   m_ObjectHideFlags: 0
