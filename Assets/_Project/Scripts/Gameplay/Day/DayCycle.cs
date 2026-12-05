@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 // -> setor ke Juragan -> bunga -> hari berikutnya. Berakhir Lunas (menang) atau Gagal.
 public class DayCycle : MonoBehaviour
 {
-    public enum Phase { Playing, TimeUp, Setoran, Won, Lost }
+    public enum Phase { Playing, TimeUp, Setoran, Won, Lost, Title }
 
     [Header("Referensi")]
     [SerializeField] private CastController cast;
@@ -26,8 +26,13 @@ public class DayCycle : MonoBehaviour
     [Tooltip("Lama satu hari (detik)")]
     [SerializeField] private float dayDuration = 150f;
 
+    [Header("Layar Judul")]
+    [Tooltip("Tampilkan layar judul dulu (perlu klik supaya audio WebGL jalan). Matikan untuk tes cepat")]
+    [SerializeField] private bool showTitle = true;
+
     public int Day { get; private set; }
     public int TotalDays => totalDays;
+    public bool ShowsTitle => showTitle;
     public Phase Current { get; private set; }
     public float TimeLeft { get; private set; }
     public float DayProgress01 => 1f - Mathf.Clamp01(TimeLeft / dayDuration); // 0 pagi, 1 magrib
@@ -69,6 +74,22 @@ public class DayCycle : MonoBehaviour
 
     private void Start()
     {
+        if (!showTitle)
+        {
+            BeginDay(1);
+            return;
+        }
+
+        // Tunggu pemain klik layar judul. Waktu belum jalan dan belum bisa melempar.
+        Current = Phase.Title;
+        TimeLeft = dayDuration;
+        cast.CanCast = false;
+    }
+
+    // Dipanggil layar judul saat diklik.
+    public void StartGame()
+    {
+        if (Current != Phase.Title) return;
         BeginDay(1);
     }
 
