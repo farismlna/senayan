@@ -184,7 +184,7 @@ File ada di `Assets/_Project/Audio/SFX/`. Usulan (boleh diganti setelah didengar
 | Sfx Box Open (+ isi field `Ice Box`) | UI/28_inventory_open |
 | UiClickSound → Click Sound | UI/25_ui_click |
 
-Masih kosong (belum ada file): musik judul dan mancing, perahu, magrib, peringatan magrib, menang, gagal.
+Sudah terpasang juga (dari folder Drive `05_Music_and_Effect`, file di `Audio/Music` dan `Audio/SFX/Day`): Music Title = Music_Judul_TownTheme, Music Fishing = Music_Mancing_PathToLakeLand, Sfx Boat = SFX_Perahu_Motor, Sfx Magrib = SFX_Magrib_GongBell, Sfx Magrib Warning = SFX_PeringatanMagrib_Bell, Sfx Win = SFX_Menang_WinJingle, Sfx Lose = SFX_Gagal_GameOver. File Alt dan SFX_Perahu_OmbakLaju (12 MB) tidak dipakai.
 
 ## 8. Langit gradasi (SkyGradient)
 
@@ -211,6 +211,8 @@ Logikanya sudah terpasang di Main.unity (objek `PerfectCast`, referensi di GameA
 | **PerfectPopUI** (script baru, pasang di objek yang selalu aktif, misal Hud) | `Perfect Cast`, `Popup`, `Label` | Popup "PAS! 18 m" (anak objek). Muncul membal 1 detik saat lemparan pas |
 | **PauseMenuUI** | `Replay Tour Button` | Tombol "Ulang Tour" di panel Istirahat. Redup otomatis kalau sedang di dermaga atau kail di air |
 | **FishermanExpression** (saat dipasang) | `Perfect` + `Perfect Cast` | Gambar bintang di atas kepala dari artist (opsional) |
+| **HudUI** (Economy Blade) | `Minimum Text` | Text "Setoran Min. Hari Ini: Rpâ€¦" (Figma FINAL 04). `Day Cycle` sudah terisi |
+| **TutorialUI** | `Step Counter Text` | Text "Langkah 1/9" di TourHead (Figma FINAL 04) |
 
 **Lempar Pas:** di pengukur kedalaman ada titik ramai. Kalau pelampung dilempar tepat di situ, ikan datang 0,5–1,5 detik dan pasti menyambar sekali. Titik ramai pindah setiap dapat tangkapan dan saat pindah zona. Bunyi: UI/26_ui_confirm (slot `Sfx Perfect` di GameAudio). Lebar titik diatur di `Tolerance` pada objek PerfectCast.
 

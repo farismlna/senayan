@@ -25,6 +25,13 @@ public class HudUI : MonoBehaviour
     [SerializeField] private string toPantaiText = "Ke Zona Pantai";
     [SerializeField] private string lautLockedText = "Zona Laut terkunci";
 
+    [Header("Minimum Setor (opsional)")]
+    [SerializeField] private DayCycle dayCycle;
+    [Tooltip("Teks target setor malam ini, supaya pemain tahu batasnya sebelum magrib")]
+    [SerializeField] private Text minimumText;
+    [Tooltip("{0} = minimum setor hari ini (placeholder, boleh diganti tim)")]
+    [SerializeField] private string minimumFormat = "Setoran Min. Hari Ini: {0}";
+
     [Header("Efek")]
     [Tooltip("Lama angka uang berhitung naik (detik)")]
     [SerializeField] private float moneyCountDuration = 0.6f;
@@ -77,6 +84,9 @@ public class HudUI : MonoBehaviour
         zoneButton.interactable = location.CanSwitchZone;
         if (location.CurrentZone == FishData.Zone.Laut) zoneLabel.text = toPantaiText;
         else zoneLabel.text = location.LautUnlocked ? toLautText : lautLockedText;
+
+        if (dayCycle != null && minimumText != null && dayCycle.Day > 0)
+            minimumText.text = string.Format(minimumFormat, MoneyFormat.ToRupiah(dayCycle.Minimum));
     }
 
     private void HandleMoneyChanged(int newMoney)

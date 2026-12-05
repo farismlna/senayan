@@ -27,6 +27,10 @@ public class TutorialUI : MonoBehaviour
     [Tooltip("Tombol Lanjut, hanya muncul di langkah info")]
     [SerializeField] private Button nextButton;
     [SerializeField] private Button skipButton;
+    [Tooltip("(Opsional) Penghitung langkah, misalnya \"Langkah 1/9\"")]
+    [SerializeField] private Text stepCounterText;
+    [Tooltip("{0} = langkah sekarang, {1} = jumlah langkah (placeholder, boleh diganti tim)")]
+    [SerializeField] private string stepCounterFormat = "Langkah {0}/{1}";
 
     [Header("Sorotan")]
     [Tooltip("Bingkai berkedip. Harus satu Canvas dengan target. Pivot tengah")]
@@ -93,6 +97,9 @@ public class TutorialUI : MonoBehaviour
         currentTarget = view != null ? view.highlightTarget : null;
         if (currentTarget == null) highlight.gameObject.SetActive(false);
         nextButton.gameObject.SetActive(tutorial.NeedsNextButton);
+        // Urutan enum Step = urutan langkah; Done adalah sesudah langkah terakhir.
+        if (stepCounterText != null)
+            stepCounterText.text = string.Format(stepCounterFormat, (int)step + 1, (int)Tutorial.Step.Done);
 
         // Panel membal tiap ganti langkah supaya pemain sadar ada instruksi baru.
         SetVisible(true);
