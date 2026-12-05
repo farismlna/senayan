@@ -19,7 +19,13 @@ public class Bobber : MonoBehaviour
     [Tooltip("Lama satu kali turun (detik)")]
     [SerializeField] private float bobDuration = 0.8f;
 
+    [Header("Disambar Ikan")]
+    [Tooltip("Seberapa dalam pelampung tenggelam saat ikan menyambar")]
+    [SerializeField] private float biteDip = 0.15f;
+
     private SpriteRenderer spriteRenderer;
+    private Vector3 restPosition; // posisi pelampung saat diam di air
+    private float restScale;
 
     // Dipakai FishingLine untuk tahu kapan senar perlu digambar.
     public bool IsVisible => spriteRenderer.enabled;
@@ -65,15 +71,50 @@ public class Bobber : MonoBehaviour
             });
     }
 
+    // Ikan menyambar: pelampung tenggelam cepat lalu bergetar.
+    public void PlayBite()
+    {
+        ResetToRest();
+        transform.DOPunchScale(Vector3.one * restScale * 0.4f, 0.25f, 8).SetLink(gameObject);
+        transform.DOMoveY(restPosition.y - biteDip, 0.08f)
+            .SetLink(gameObject)
+            .OnComplete(() =>
+                transform.DOMoveY(restPosition.y - biteDip * 1.5f, 0.06f)
+                    .SetLoops(-1, LoopType.Yoyo)
+                    .SetLink(gameObject));
+    }
+
+    // Sambaran selesai (dikait atau terlambat): kembali mengapung biasa.
+    public void StopBite()
+    {
+        ResetToRest();
+        BobLoop();
+    }
+
     private void StartBobbing(float scale)
     {
+        restPosition = transform.position;
+        restScale = scale;
+
         // Cipratan kecil saat menyentuh air.
         transform.DOPunchScale(Vector3.one * scale * 0.3f, 0.3f, 6).SetLink(gameObject);
+        BobLoop();
+    }
 
-        // Naik turun terus (Yoyo) sampai di-DOKill saat digulung.
-        transform.DOMoveY(transform.position.y - bobHeight, bobDuration)
+    // Naik turun terus (Yoyo) sampai di-DOKill.
+    private void BobLoop()
+    {
+        transform.DOMoveY(restPosition.y - bobHeight, bobDuration)
             .SetEase(Ease.InOutSine)
             .SetLoops(-1, LoopType.Yoyo)
             .SetLink(gameObject);
+    }
+
+    // Hentikan semua tween dan kembalikan pelampung ke posisi dan ukuran diamnya.
+    private void ResetToRest()
+    {
+        transform.DOKill();
+        transform.position = restPosition;
+        transform.localScale = Vector3.one * restScale;
     }
 }

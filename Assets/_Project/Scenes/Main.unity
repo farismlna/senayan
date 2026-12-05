@@ -394,6 +394,7 @@ GameObject:
   m_Component:
   - component: {fileID: 162680712}
   - component: {fileID: 162680711}
+  - component: {fileID: 162680713}
   m_Layer: 0
   m_Name: Fishing
   m_TagString: Untagged
@@ -443,6 +444,39 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &162680713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 162680710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb0f2a829bc55384284f83364b294f31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BiteSystem
+  cast: {fileID: 162680711}
+  bobber: {fileID: 1409021140}
+  currentZone: 0
+  fishList:
+  - {fileID: 11400000, guid: 4a0645834ca128c4a913981a7c786d09, type: 2}
+  - {fileID: 11400000, guid: 27534e55cec379d4880d9319b2628980, type: 2}
+  - {fileID: 11400000, guid: 029c88c362745e34fa2b87cba930aa90, type: 2}
+  - {fileID: 11400000, guid: c1ed85bdbc2d2b74ca9c37579c64743d, type: 2}
+  - {fileID: 11400000, guid: 5ee7732dc463862418cfbd0a0dcb7c41, type: 2}
+  - {fileID: 11400000, guid: 91b85263c4d37ce4fb751d4a5be2146c, type: 2}
+  - {fileID: 11400000, guid: 628830b6d7e972342bb6db1fed5464d1, type: 2}
+  - {fileID: 11400000, guid: 9dbc7c7b7cc211b469d7891c4a14c439, type: 2}
+  junkList:
+  - {fileID: 11400000, guid: 893ae73b16a7c8b4780567d34abf506d, type: 2}
+  - {fileID: 11400000, guid: fb828254b567f9842bd0f08fe4db6b6b, type: 2}
+  hasBait: 0
+  junkChance: 0.2
+  minWait: 2
+  maxWait: 6
+  biteChance: 0.8
+  hookWindow: 0.8
 --- !u!1 &417500312
 GameObject:
   m_ObjectHideFlags: 0
@@ -1182,6 +1216,7 @@ MonoBehaviour:
   farScale: 0.15
   bobHeight: 0.05
   bobDuration: 0.8
+  biteDip: 0.15
 --- !u!212 &1409021141
 SpriteRenderer:
   serializedVersion: 2

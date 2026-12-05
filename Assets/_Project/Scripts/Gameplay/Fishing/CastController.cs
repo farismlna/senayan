@@ -79,10 +79,7 @@ public class CastController : MonoBehaviour
                 if (kb.spaceKey.wasReleasedThisFrame) Cast();
                 break;
 
-            case CastState.Waiting:
-                // Sementara: Spasi = gulung kembali. Nanti diganti sistem gigitan + minigame.
-                if (kb.spaceKey.wasPressedThisFrame) ReelIn();
-                break;
+            // State Waiting: input diurus BiteSystem (kait ikan atau gulung kembali).
         }
     }
 
