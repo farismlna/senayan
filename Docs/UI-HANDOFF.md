@@ -141,3 +141,47 @@ Format seperti `{0}` dan `{1}` wajib dipertahankan (diganti angka/nama oleh scri
 - **Tutorial**: matikan `Enable Tutorial` kalau tidak sedang mengetes tutorial.
 - Kembalikan dua setting itu sebelum commit.
 - Setelah selesai satu layar: Play, cek Console tidak ada error merah (biasanya karena ada field wajib yang kosong).
+
+---
+
+## 7. Di luar Canvas: nelayan dan audio (dipasang saat giliran scene)
+
+Bagian ini bukan UI, tapi sama-sama perlu drag di `Main.unity`. Kerjakan oleh siapa pun yang sedang memegang scene.
+
+### Pose nelayan → komponen **FishermanPose** (di objek `Fisherman`)
+- `Cast`, `Bite`, `Minigame`, `Rhythm`: drag objek sistemnya (CastController, BiteSystem, ReelMinigame, RhythmFinish).
+- `Body`: SpriteRenderer badan nelayan (gambar pose diganti di sini).
+- `Rod Mount` (opsional): objek `RodMount`, supaya joran ikut pindah ke tangan tiap pose. Isi `Rod Position` tiap pose dengan posisi tangan (geser RodMount di Scene view saat pose itu terpasang, lalu salin angkanya).
+- Pose: **Idle wajib** (kalau kosong, script diam). Wind Up = ancang-ancang, Cast Release opsional, Reeling = menarik ikan, Annoyed = kesal, Put In Box = taruh ke peti es.
+- Semua gambar pose harus **ukuran kanvas sama dan kaki di titik yang sama**, Pivot di bawah-tengah (kaki).
+- Napas dan membal diatur di header *Gerak* (0 = mati).
+
+### Ekspresi → komponen **FishermanExpression** (di objek `Fisherman`)
+- Buat anak objek `Expression` dengan SpriteRenderer di dekat kepala, Sorting Order di atas badan. Drag ke `Overlay`.
+- Isi `Tense`, `Sad`, `Happy` dengan `Char_Nelayan_EkspresiTegang/Sedih/Senang`.
+- Tegang: saat disambar dan saat tegangan senar ≥ `Tense Tension`. Sedih: ikan lepas, senar putus, terlalu cepat, sampah. Senang: dapat ikan (≥ `Happy Min Tier`).
+
+### SFX → komponen **GameAudio** dan **UiClickSound**
+File ada di `Assets/_Project/Audio/SFX/`. Usulan (boleh diganti setelah didengar):
+
+| Slot | File |
+|---|---|
+| Ambience Waves | Water/07_gentle_wave_lap |
+| Sfx Cast | Fishing/09_cast_rod |
+| Sfx Splash Small | Water/01_small_water_splash |
+| Sfx Bite | Fishing/13_bobber_bite (atau Misc/StrikeAlert) |
+| Sfx Reel In | Fishing/11_reel_short |
+| Sfx Bar Full | Fishing/14_hook_set |
+| Sfx Note Hit / Miss | Misc/Waterdrop / UI/27_ui_cancel |
+| Sfx Fish Caught | Catch/17_common_fish_catch |
+| Sfx Catch By Tier (4 elemen) | Catch/17_common, 18_uncommon, 19_rare, 20_legendary |
+| Sfx Junk | Catch/23_trash_caught |
+| Sfx Fish Escaped | Catch/24_fish_escaped |
+| Sfx Live Bait | Water/06_fish_surface_plop |
+| Sfx Line Snapped | Fishing/16_line_snap |
+| Sfx Line Tension | Fishing/15_line_tension |
+| Sfx Cashier | UI/32_sell_fish |
+| Sfx Box Open (+ isi field `Ice Box`) | UI/28_inventory_open |
+| UiClickSound → Click Sound | UI/25_ui_click |
+
+Masih kosong (belum ada file): musik judul dan mancing, perahu, magrib, peringatan magrib, menang, gagal.
