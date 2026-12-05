@@ -26,6 +26,13 @@ public class Wallet : MonoBehaviour
         OnMoneyChanged?.Invoke(Money);
     }
 
+    // Atur uang langsung (dipakai saat "Ulangi hari ini").
+    public void SetMoney(int amount)
+    {
+        Money = Mathf.Max(0, amount);
+        OnMoneyChanged?.Invoke(Money);
+    }
+
     // Kurangi uang kalau cukup. Mengembalikan false kalau uangnya kurang.
     public bool TrySpend(int amount)
     {

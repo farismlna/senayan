@@ -36,6 +36,14 @@ public class LocationController : MonoBehaviour
         StartCoroutine(Travel(Place.Sea));
     }
 
+    // Pindah langsung tanpa berlayar (dipakai saat magrib dan awal hari).
+    public void SetPlaceInstant(Place place)
+    {
+        StopAllCoroutines();
+        cast.CanCast = place == Place.Sea;
+        SetPlace(place);
+    }
+
     private IEnumerator Travel(Place destination)
     {
         SetPlace(Place.Traveling);

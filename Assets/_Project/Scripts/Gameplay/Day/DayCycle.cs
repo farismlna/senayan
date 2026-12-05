@@ -1,0 +1,168 @@
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// Alur 3 hari: hari berjalan -> waktu habis -> magrib (pulang, box es terjual, layar setoran)
+// -> setor ke Juragan -> bunga -> hari berikutnya. Berakhir Lunas (menang) atau Gagal.
+public class DayCycle : MonoBehaviour
+{
+    public enum Phase { Playing, TimeUp, Setoran, Won, Lost }
+
+    [Header("Referensi")]
+    [SerializeField] private CastController cast;
+    [SerializeField] private BiteSystem bite;
+    [SerializeField] private ReelMinigame minigame;
+    [SerializeField] private LocationController location;
+    [SerializeField] private FishMarket market;
+    [SerializeField] private IceBox iceBox;
+    [SerializeField] private Wallet wallet;
+    [SerializeField] private Debt debt;
+    [SerializeField] private Shop shop;
+
+    [Header("Waktu")]
+    [SerializeField] private int totalDays = 3;
+    [Tooltip("Lama satu hari (detik)")]
+    [SerializeField] private float dayDuration = 150f;
+
+    public int Day { get; private set; }
+    public int TotalDays => totalDays;
+    public Phase Current { get; private set; }
+    public float TimeLeft { get; private set; }
+    public float DayProgress01 => 1f - Mathf.Clamp01(TimeLeft / dayDuration); // 0 pagi, 1 magrib
+    public int Minimum => debt.GetMinimum(Day);
+    public bool CanPayMinimum => wallet.Money >= Minimum;
+    // Bunga malam ini (0 kalau ini hari terakhir).
+    public bool HasInterestTonight => Day < totalDays;
+
+    public event Action<int> OnDayStarted;   // nomor hari
+    public event Action OnMagrib;
+    public event Action OnWon;
+    public event Action OnLost;
+
+    // Keadaan di awal hari, untuk "Ulangi hari ini".
+    private int savedMoney;
+    private int savedDebt;
+    private int[] savedLevels;
+
+    private void Start()
+    {
+        BeginDay(1);
+    }
+
+    private void Update()
+    {
+        switch (Current)
+        {
+            case Phase.Playing:
+                TimeLeft -= Time.deltaTime;
+                if (TimeLeft <= 0f)
+                {
+                    TimeLeft = 0f;
+                    Current = Phase.TimeUp;
+                    Debug.Log("Waktu habis! Selesaikan tarikan, lalu pulang.");
+                }
+                break;
+
+            case Phase.TimeUp:
+                // Tidak boleh melempar lagi. Ikan yang sedang ditarik boleh diselesaikan dulu.
+                cast.CanCast = false;
+                if (cast.State == CastController.CastState.Waiting) bite.CancelAndReelIn();
+                if (cast.State == CastController.CastState.Idle) StartMagrib();
+                break;
+        }
+    }
+
+    private void BeginDay(int day)
+    {
+        Day = day;
+        TimeLeft = dayDuration;
+        Current = Phase.Playing;
+
+        // Hari 1 langsung di laut. Hari berikutnya mulai di dermaga supaya bisa belanja dulu.
+        location.SetPlaceInstant(day == 1 ? LocationController.Place.Sea : LocationController.Place.Dock);
+        SaveDayStart();
+
+        Debug.Log($"Hari {day} dimulai. Utang {MoneyFormat.ToRupiah(debt.Remaining)}, uang {MoneyFormat.ToRupiah(wallet.Money)}");
+        OnDayStarted?.Invoke(day);
+    }
+
+    private void StartMagrib()
+    {
+        // Pulang otomatis, isi box es terjual.
+        location.SetPlaceInstant(LocationController.Place.Dock);
+        market.SellAll();
+
+        if (!CanPayMinimum)
+        {
+            Lose();
+            return;
+        }
+
+        Current = Phase.Setoran;
+        Debug.Log($"Magrib hari {Day}. Minimum setor {MoneyFormat.ToRupiah(Minimum)}");
+        OnMagrib?.Invoke();
+    }
+
+    // Dipanggil layar setoran. Jumlah harus >= minimum dan <= uang pemain.
+    public void Deposit(int amount)
+    {
+        if (Current != Phase.Setoran) return;
+        if (amount < Minimum || amount > wallet.Money) return;
+
+        debt.Pay(amount);
+
+        if (debt.IsPaidOff)
+        {
+            Current = Phase.Won;
+            Debug.Log("LUNAS! Menang.");
+            OnWon?.Invoke();
+            return;
+        }
+
+        if (Day >= totalDays)
+        {
+            Lose(); // tidak terjadi kalau minimum hari terakhir = sisa utang, tapi jaga-jaga
+            return;
+        }
+
+        int interest = debt.ApplyInterest();
+        Debug.Log($"Bunga malam ini {MoneyFormat.ToRupiah(interest)}. Sisa utang {MoneyFormat.ToRupiah(debt.Remaining)}");
+        BeginDay(Day + 1);
+    }
+
+    private void Lose()
+    {
+        Current = Phase.Lost;
+        Debug.Log($"GAGAL di hari {Day}. Uang {MoneyFormat.ToRupiah(wallet.Money)}, butuh {MoneyFormat.ToRupiah(Minimum)}");
+        OnLost?.Invoke();
+    }
+
+    // Kembalikan uang, utang, dan upgrade seperti awal hari ini, lalu main lagi hari ini.
+    public void RetryDay()
+    {
+        if (Current != Phase.Lost) return;
+
+        wallet.SetMoney(savedMoney);
+        debt.SetRemaining(savedDebt);
+        var types = (Shop.UpgradeType[])Enum.GetValues(typeof(Shop.UpgradeType));
+        for (int i = 0; i < types.Length; i++) shop.SetLevel(types[i], savedLevels[i]);
+        iceBox.TakeAll(); // box es kosong lagi
+
+        BeginDay(Day);
+    }
+
+    // Mulai dari hari 1 (muat ulang scene).
+    public void RestartGame()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    private void SaveDayStart()
+    {
+        savedMoney = wallet.Money;
+        savedDebt = debt.Remaining;
+        var types = (Shop.UpgradeType[])Enum.GetValues(typeof(Shop.UpgradeType));
+        savedLevels = new int[types.Length];
+        for (int i = 0; i < types.Length; i++) savedLevels[i] = shop.Get(types[i]).level;
+    }
+}

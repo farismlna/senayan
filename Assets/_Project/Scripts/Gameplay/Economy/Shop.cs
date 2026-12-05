@@ -73,6 +73,14 @@ public class Shop : MonoBehaviour
         OnUpgraded?.Invoke(type, up.level);
     }
 
+    // Atur level langsung tanpa bayar (dipakai saat "Ulangi hari ini").
+    public void SetLevel(UpgradeType type, int level)
+    {
+        Upgrade up = Get(type);
+        up.level = Mathf.Clamp(level, 1, up.MaxLevel);
+        Apply(up);
+    }
+
     // Kirim level ke sistem yang memakai alat tersebut.
     private void Apply(Upgrade up)
     {

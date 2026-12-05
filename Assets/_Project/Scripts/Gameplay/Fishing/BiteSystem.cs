@@ -98,10 +98,20 @@ public class BiteSystem : MonoBehaviour
         else
         {
             // Terlalu cepat: belum ada yang menyambar, kail digulung kembali (umpan hidup ikut hilang).
-            StopWaiting();
-            LiveBaitTier = 0;
-            cast.ReelIn();
+            CancelAndReelIn();
         }
+    }
+
+    // Batalkan penantian dan gulung kail. Dipakai saat pemain menekan Spasi terlalu cepat,
+    // dan oleh DayCycle saat magrib. Tidak berpengaruh kalau minigame sedang berjalan.
+    public void CancelAndReelIn()
+    {
+        if (cast.State != CastController.CastState.Waiting || minigame.IsActive) return;
+
+        if (IsBiting) bobber.StopBite();
+        StopWaiting();
+        LiveBaitTier = 0;
+        cast.ReelIn();
     }
 
     private void HandleBobberLanded(float depth)
