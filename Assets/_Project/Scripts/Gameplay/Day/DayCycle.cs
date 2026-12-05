@@ -24,7 +24,7 @@ public class DayCycle : MonoBehaviour
     [Header("Waktu")]
     [SerializeField] private int totalDays = 3;
     [Tooltip("Lama satu hari (detik)")]
-    [SerializeField] private float dayDuration = 150f;
+    [SerializeField] private float dayDuration = 240f;
 
     [Header("Layar Judul")]
     [Tooltip("Tampilkan layar judul dulu (perlu klik supaya audio WebGL jalan). Matikan untuk tes cepat")]

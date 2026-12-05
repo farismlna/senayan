@@ -6532,7 +6532,7 @@ MonoBehaviour:
   baitBag: {fileID: 162680716}
   tackle: {fileID: 162680715}
   totalDays: 3
-  dayDuration: 150
+  dayDuration: 240
   showTitle: 1
 --- !u!114 &885026869
 MonoBehaviour:
