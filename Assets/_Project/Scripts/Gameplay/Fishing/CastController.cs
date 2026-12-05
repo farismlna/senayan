@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 // Mengatur alur lempar pancing:
 // tahan Spasi -> power bar naik turun -> lepas Spasi -> pelampung terbang ke air.
-// Makin besar power, makin jauh pelampung jatuh (makin tinggi di layar = makin dalam).
+// Makin besar power, makin jauh pelampung jatuh (tampak samping: makin ke kanan = makin dalam).
 // Batas kedalaman ditentukan level Joran.
 public class CastController : MonoBehaviour
 {
@@ -34,7 +34,11 @@ public class CastController : MonoBehaviour
     [Tooltip("Level Joran pemain sekarang (nanti diubah oleh toko)")]
     [SerializeField, Range(1, 3)] private int joranLevel = 1;
     [Tooltip("Kedalaman maksimal (0 sampai 1) untuk tiap level Joran. Elemen 0 = level 1")]
-    [SerializeField] private float[] maxDepthPerLevel = { 0.4f, 0.7f, 1f };
+    [SerializeField] private float[] maxDepthPerLevel = { 0.4f, 0.8f, 1f };
+
+    [Header("Kedalaman Laut")]
+    [Tooltip("Kedalaman 1 = sekian meter. Hanya untuk tampilan meter di UI")]
+    [SerializeField] private float seaDepthMeters = 25f;
 
     [Header("Animasi")]
     [Tooltip("Lama pelampung terbang ke air (detik)")]
@@ -43,14 +47,17 @@ public class CastController : MonoBehaviour
     [SerializeField] private float jumpPower = 1.5f;
     [Tooltip("Lama pelampung digulung kembali (detik)")]
     [SerializeField] private float reelDuration = 0.4f;
-    [Tooltip("Sudut joran saat ancang-ancang penuh")]
+    [Tooltip("Sudut joran saat ancang-ancang penuh (tampak samping menghadap kanan: positif = ke belakang)")]
     [SerializeField] private float rodBackAngle = -35f;
+    [Tooltip("Sudut joran saat dikibaskan ke depan waktu melempar")]
+    [SerializeField] private float rodFlickAngle = 15f;
 
     // Dibaca oleh UI dan sistem lain (read-only dari luar).
     public CastState State { get; private set; } = CastState.Idle;
     public float Power { get; private set; }         // 0 sampai 1, posisi power bar
     public float CurrentDepth { get; private set; }  // 0 sampai 1, kedalaman pelampung sekarang
     public float MaxDepth => maxDepthPerLevel[Mathf.Clamp(joranLevel - 1, 0, maxDepthPerLevel.Length - 1)];
+    public float SeaDepthMeters => seaDepthMeters;
     // Dimatikan saat berlayar atau di dermaga, supaya tidak bisa melempar.
     public bool CanCast { get; set; } = true;
 
@@ -102,7 +109,7 @@ public class CastController : MonoBehaviour
         {
             rodPivot.DOKill();
             DOTween.Sequence()
-                .Append(rodPivot.DOLocalRotate(new Vector3(0f, 0f, 15f), 0.1f).SetEase(Ease.OutQuad))
+                .Append(rodPivot.DOLocalRotate(new Vector3(0f, 0f, rodFlickAngle), 0.1f).SetEase(Ease.OutQuad))
                 .Append(rodPivot.DOLocalRotate(Vector3.zero, 0.25f).SetEase(Ease.OutBack))
                 .SetTarget(rodPivot)
                 .SetLink(rodPivot.gameObject);

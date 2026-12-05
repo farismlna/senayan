@@ -1,0 +1,79 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+// Panel kedalaman (tampak samping): pengukur vertikal 0 m (atas) sampai dasar laut (bawah).
+// Area terang = jangkauan Joran sekarang. Penanda = kedalaman kail.
+// Saat mengisi power, penanda menunjukkan kedalaman yang didapat kalau Spasi dilepas sekarang.
+// Hanya MEMBACA CastController, BiteSystem, dan ReelMinigame.
+public class DepthPanelUI : MonoBehaviour
+{
+    [Header("Sumber Data")]
+    [SerializeField] private CastController cast;
+    [SerializeField] private BiteSystem bite;
+    [SerializeField] private ReelMinigame minigame;
+
+    [Header("Panel")]
+    [Tooltip("CanvasGroup panel, untuk menyembunyikan panel saat tidak sedang melempar/menunggu")]
+    [SerializeField] private CanvasGroup group;
+
+    [Header("Pengukur")]
+    [Tooltip("Batang pengukur. Pivot Y = 1 (atas)")]
+    [SerializeField] private RectTransform gauge;
+    [Tooltip("Area jangkauan Joran. Anchor atas-melebar, Pivot Y = 1")]
+    [SerializeField] private RectTransform reachArea;
+    [Tooltip("Penanda kedalaman kail. Anchor atas-tengah")]
+    [SerializeField] private RectTransform marker;
+
+    [Header("Teks")]
+    [SerializeField] private Text statusText;
+    [SerializeField] private Text depthText;
+    [Tooltip("Label di bawah pengukur (kedalaman dasar laut)")]
+    [SerializeField] private Text bottomLabel;
+    [SerializeField] private Text hintText;
+
+    [Header("Label (placeholder, boleh diganti tim)")]
+    [SerializeField] private string chargingLabel = "LEMPAR";
+    [SerializeField] private string waitingLabel = "MENUNGGU";
+    [SerializeField] private string bitingLabel = "DISAMBAR!";
+    [SerializeField] private string chargingHint = "Lepas SPASI";
+    [SerializeField] private string waitingHint = "SPASI = gulung";
+    [SerializeField] private string bitingHint = "Tekan SPASI!";
+
+    private void Start()
+    {
+        bottomLabel.text = $"{cast.SeaDepthMeters:0} m";
+    }
+
+    private void Update()
+    {
+        CastController.CastState state = cast.State;
+        bool charging = state == CastController.CastState.Charging;
+        bool show = (charging || state == CastController.CastState.Flying || state == CastController.CastState.Waiting)
+                    && !minigame.IsActive;
+        group.alpha = show ? 1f : 0f;
+        if (!show) return;
+
+        // Kedalaman 0..1: saat mengisi power = perkiraan, setelah dilempar = kedalaman kail.
+        float depth = charging ? cast.Power * cast.MaxDepth : cast.CurrentDepth;
+
+        reachArea.localScale = new Vector3(1f, cast.MaxDepth, 1f);
+        marker.anchoredPosition = new Vector2(marker.anchoredPosition.x, -depth * gauge.rect.height);
+        depthText.text = $"{depth * cast.SeaDepthMeters:0} m";
+
+        if (charging)
+        {
+            statusText.text = chargingLabel;
+            hintText.text = chargingHint;
+        }
+        else if (bite.IsBiting)
+        {
+            statusText.text = bitingLabel;
+            hintText.text = bitingHint;
+        }
+        else
+        {
+            statusText.text = waitingLabel;
+            hintText.text = waitingHint;
+        }
+    }
+}
