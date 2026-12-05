@@ -3,65 +3,81 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using Random = UnityEngine.Random;
 
-// Minigame tarik ikan: muncul satu tombol (R, W, T, D, Spasi), pemain harus menekannya sebelum waktunya habis.
-// Benar -> bar naik. Salah tombol -> bar turun + senar tegang. Terlambat -> bar turun.
-// Bar penuh = masuk fase rhythm (RhythmFinish). Rhythm berhasil = ikan didapat, gagal = kembali ke fase bar.
-// Bar kosong = ikan lepas. Senar terlalu tegang = senar putus.
+// Minigame tarik ikan "Ikuti Ikan":
+// ikan bergerak naik-turun di jalur vertikal. Tahan Spasi supaya kotak tangkap naik, lepas supaya turun.
+// Ikan di dalam kotak -> bar tangkap naik, tegangan senar turun.
+// Ikan di luar kotak  -> bar tangkap turun, tegangan senar naik.
+// Bar penuh = fase rhythm (RhythmFinish). Rhythm berhasil = ikan didapat, gagal = kembali ke fase ini.
+// Bar kosong = ikan lepas. Tegangan penuh = senar putus.
+// Semua posisi memakai angka 0 (bawah jalur) sampai 1 (atas jalur).
 public class ReelMinigame : MonoBehaviour
 {
-    [Header("Tombol yang bisa muncul")]
-    [SerializeField] private Key[] keys = { Key.R, Key.W, Key.T, Key.D, Key.Space };
-
-    [Header("Bar")]
+    [Header("Bar Tangkap")]
     [Tooltip("Isi bar saat minigame dimulai (0 sampai 1)")]
-    [SerializeField, Range(0f, 1f)] private float startBar = 0.35f;
-    [Tooltip("Bar turun sebanyak ini kalau salah tombol")]
-    [SerializeField] private float wrongPenalty = 0.15f;
-    [Tooltip("Bar turun sebanyak ini kalau terlambat")]
-    [SerializeField] private float latePenalty = 0.1f;
-    [Tooltip("Bar naik per tombol benar, per tier ikan. Elemen 0 = tier 1. Makin besar ikan makin kecil")]
-    [SerializeField] private float[] gainPerTier = { 0.25f, 0.2f, 0.15f, 0.12f };
-    [Tooltip("Waktu menekan satu tombol (detik), per tier ikan. Makin besar ikan makin singkat")]
-    [SerializeField] private float[] keyTimePerTier = { 1.3f, 1.1f, 0.9f, 0.75f };
-    [Tooltip("Jeda sebelum tombol pertama muncul (detik), supaya Spasi untuk mengait tidak ikut terhitung")]
+    [SerializeField, Range(0f, 1f)] private float startBar = 0.3f;
+    [Tooltip("Bar naik per detik saat ikan di dalam kotak, per tier ikan. Elemen 0 = tier 1")]
+    [SerializeField] private float[] fillPerTier = { 0.35f, 0.3f, 0.25f, 0.2f };
+    [Tooltip("Bar turun per detik saat ikan di luar kotak")]
+    [SerializeField] private float drainPerSecond = 0.15f;
+    [Tooltip("Jeda sebelum minigame berjalan (detik), supaya pemain siap")]
     [SerializeField] private float startDelay = 0.5f;
 
-    [Header("Kail (upgrade)")]
-    [SerializeField, Range(1, 3)] private int kailLevel = 1;
-    [Tooltip("Pengali kenaikan bar per level Kail. Elemen 0 = level 1")]
-    [SerializeField] private float[] kailGainMultiplier = { 1f, 1.25f, 1.5f };
+    [Header("Gerak Ikan")]
+    [Tooltip("Kecepatan ikan (jalur per detik), per tier ikan. Makin besar ikan makin lincah")]
+    [SerializeField] private float[] fishSpeedPerTier = { 0.25f, 0.35f, 0.45f, 0.55f };
+    [Tooltip("Ikan ganti tujuan setiap sekian detik (acak di antara 2 angka ini)")]
+    [SerializeField] private Vector2 fishRetargetTime = new Vector2(0.6f, 1.6f);
 
-    [Header("Senar (upgrade)")]
+    [Header("Kotak Tangkap")]
+    [Tooltip("Gaya naik saat Spasi ditahan (jalur per detik kuadrat)")]
+    [SerializeField] private float liftForce = 3f;
+    [Tooltip("Gaya turun saat Spasi dilepas")]
+    [SerializeField] private float gravity = 2.5f;
+    [Tooltip("Kotak memantul sedikit saat menyentuh dasar")]
+    [SerializeField, Range(0f, 1f)] private float bounce = 0.3f;
+
+    [Header("Kail (upgrade) = ukuran kotak")]
+    [SerializeField, Range(1, 3)] private int kailLevel = 1;
+    [Tooltip("Tinggi kotak tangkap per level Kail (bagian dari jalur). Elemen 0 = level 1")]
+    [SerializeField] private float[] boxSizePerLevel = { 0.22f, 0.28f, 0.35f };
+
+    [Header("Senar (upgrade) = tegangan")]
     [SerializeField, Range(1, 3)] private int senarLevel = 1;
-    [Tooltip("Berapa kali salah tombol sampai senar putus, per level Senar")]
-    [SerializeField] private int[] maxWrongPerLevel = { 3, 4, 5 };
+    [Tooltip("Tegangan naik per detik saat ikan di luar kotak, per level Senar. Penuh (1) = putus")]
+    [SerializeField] private float[] tensionPerLevel = { 0.3f, 0.22f, 0.15f };
+    [Tooltip("Tegangan turun per detik saat ikan di dalam kotak")]
+    [SerializeField] private float tensionRelax = 0.2f;
 
     [Header("Fase Rhythm")]
     [Tooltip("Fase penentuan setelah bar penuh. Kosongkan untuk langsung dapat ikan saat bar penuh")]
     [SerializeField] private RhythmFinish rhythm;
-    [Tooltip("Isi bar setelah gagal di fase rhythm (kembali ke fase bar)")]
+    [Tooltip("Isi bar setelah gagal di fase rhythm (kembali ke fase ikuti ikan)")]
     [SerializeField, Range(0f, 1f)] private float rhythmFailBar = 0.6f;
 
     // Dibaca UI.
     public bool IsActive { get; private set; }
-    public bool IsReady => IsActive && !InRhythm && delayTimer <= 0f;   // tombol sudah boleh ditekan
-    public bool InRhythm { get; private set; }             // sedang di fase rhythm
-    public float Bar { get; private set; }                 // 0 sampai 1
-    public Key CurrentKey { get; private set; }
-    public float KeyTimeLeft01 { get; private set; }       // sisa waktu tombol, 1 = penuh
-    public int WrongCount { get; private set; }
-    public int MaxWrong => maxWrongPerLevel[Mathf.Clamp(senarLevel - 1, 0, maxWrongPerLevel.Length - 1)];
+    public bool IsReady => IsActive && !InRhythm && delayTimer <= 0f;   // fase ikuti ikan sedang berjalan
+    public bool InRhythm { get; private set; }
+    public float Bar { get; private set; }          // bar tangkap 0..1
+    public float Tension { get; private set; }      // tegangan senar 0..1
+    public float FishPos { get; private set; }      // posisi ikan di jalur 0..1
+    public float BoxPos { get; private set; }       // posisi bawah kotak 0..1
+    public float BoxSize => boxSizePerLevel[Mathf.Clamp(kailLevel - 1, 0, boxSizePerLevel.Length - 1)];
+    public bool FishInBox { get; private set; }
     public FishData CurrentFish { get; private set; }
 
     // Event hasil. BiteSystem mendengarkan ini.
-    public event Action<bool> OnKeyResult;               // true = benar, false = salah/terlambat
     public event Action<FishData, float> OnCaught;       // ikan + berat
     public event Action<FishData, float> OnEscaped;
     public event Action<FishData> OnLineSnapped;
+    // Dikirim saat ikan masuk (true) atau keluar (false) kotak. Untuk efek UI/SFX.
+    public event Action<bool> OnFishInBoxChanged;
 
     private float weight;
-    private float keyTimer;
     private float delayTimer;
+    private float boxVelocity;
+    private float fishTarget;
+    private float retargetTimer;
 
     private void OnEnable()
     {
@@ -82,11 +98,15 @@ public class ReelMinigame : MonoBehaviour
         CurrentFish = fish;
         weight = fishWeight;
         Bar = startBar;
-        WrongCount = 0;
+        Tension = 0f;
+        FishPos = 0.5f;
+        fishTarget = 0.5f;
+        BoxPos = 0.5f - BoxSize / 2f;   // kotak mulai mengapit ikan
+        boxVelocity = 0f;
+        FishInBox = true;
         InRhythm = false;
         delayTimer = startDelay;
         IsActive = true;
-        NextKey();
         Debug.Log($"Tarik! {fish.fishName} (tier {fish.tier}) menyambar");
     }
 
@@ -100,53 +120,37 @@ public class ReelMinigame : MonoBehaviour
             return;
         }
 
-        // Hitung mundur waktu tombol sekarang.
-        keyTimer -= Time.deltaTime;
-        KeyTimeLeft01 = Mathf.Clamp01(keyTimer / KeyTime());
-        if (keyTimer <= 0f)
+        float dt = Time.deltaTime;
+        MoveFish(dt);
+        MoveBox(dt);
+
+        // Ikan di dalam kotak?
+        bool inBox = FishPos >= BoxPos && FishPos <= BoxPos + BoxSize;
+        if (inBox != FishInBox)
         {
-            OnKeyResult?.Invoke(false);
-            ChangeBar(-latePenalty);
-            if (IsActive) NextKey();
-            return;
+            FishInBox = inBox;
+            OnFishInBoxChanged?.Invoke(inBox);
         }
 
-        Keyboard kb = Keyboard.current;
-        if (kb == null) return;
-
-        // Cek tombol mana (dari daftar) yang ditekan frame ini.
-        foreach (Key key in keys)
+        if (inBox)
         {
-            if (!kb[key].wasPressedThisFrame) continue;
-
-            if (key == CurrentKey)
-            {
-                OnKeyResult?.Invoke(true);
-                ChangeBar(Gain());
-            }
-            else
-            {
-                OnKeyResult?.Invoke(false);
-                WrongCount++;
-                if (WrongCount >= MaxWrong)
-                {
-                    Finish();
-                    OnLineSnapped?.Invoke(CurrentFish);
-                    return;
-                }
-                ChangeBar(-wrongPenalty);
-            }
-
-            if (IsActive) NextKey();
-            return; // satu tombol per frame saja
+            Bar += fillPerTier[TierIndex(fillPerTier.Length)] * dt;
+            Tension = Mathf.Max(0f, Tension - tensionRelax * dt);
         }
-    }
-
-    private void ChangeBar(float amount)
-    {
-        Bar = Mathf.Clamp01(Bar + amount);
-        if (Bar >= 1f)
+        else
         {
+            Bar -= drainPerSecond * dt;
+            Tension += tensionPerLevel[Mathf.Clamp(senarLevel - 1, 0, tensionPerLevel.Length - 1)] * dt;
+        }
+
+        if (Tension >= 1f)
+        {
+            Finish();
+            OnLineSnapped?.Invoke(CurrentFish);
+        }
+        else if (Bar >= 1f)
+        {
+            Bar = 1f;
             if (rhythm != null)
             {
                 // Ikan sudah di permukaan: penentuan lewat fase rhythm.
@@ -159,8 +163,43 @@ public class ReelMinigame : MonoBehaviour
         }
         else if (Bar <= 0f)
         {
+            Bar = 0f;
             Finish();
             OnEscaped?.Invoke(CurrentFish, weight);
+        }
+    }
+
+    // Ikan berenang menuju titik tujuan acak, lalu ganti tujuan.
+    private void MoveFish(float dt)
+    {
+        retargetTimer -= dt;
+        if (retargetTimer <= 0f)
+        {
+            fishTarget = Random.Range(0.05f, 0.95f);
+            retargetTimer = Random.Range(fishRetargetTime.x, fishRetargetTime.y);
+        }
+        float speed = fishSpeedPerTier[TierIndex(fishSpeedPerTier.Length)];
+        FishPos = Mathf.MoveTowards(FishPos, fishTarget, speed * dt);
+    }
+
+    // Kotak naik saat Spasi ditahan, jatuh saat dilepas.
+    private void MoveBox(float dt)
+    {
+        Keyboard kb = Keyboard.current;
+        bool holding = kb != null && kb.spaceKey.isPressed;
+        boxVelocity += (holding ? liftForce : -gravity) * dt;
+        BoxPos += boxVelocity * dt;
+
+        float top = 1f - BoxSize;
+        if (BoxPos < 0f)
+        {
+            BoxPos = 0f;
+            boxVelocity = -boxVelocity * bounce;
+        }
+        else if (BoxPos > top)
+        {
+            BoxPos = top;
+            boxVelocity = 0f;
         }
     }
 
@@ -176,32 +215,17 @@ public class ReelMinigame : MonoBehaviour
         OnCaught?.Invoke(CurrentFish, weight);
     }
 
-    // Gagal rhythm: ikan melawan lagi, bar turun dan fase tombol dilanjutkan.
+    // Gagal rhythm: ikan melawan lagi, bar turun dan fase ikuti ikan dilanjutkan.
     private void HandleRhythmFailed()
     {
         InRhythm = false;
         Bar = rhythmFailBar;
         delayTimer = startDelay;
-        OnKeyResult?.Invoke(false); // UI: panel bergetar
-        NextKey();
     }
 
-    // Pilih tombol acak yang berbeda dari tombol sebelumnya.
-    private void NextKey()
-    {
-        Key next = keys[Random.Range(0, keys.Length)];
-        if (next == CurrentKey) next = keys[(Array.IndexOf(keys, next) + 1) % keys.Length];
-        CurrentKey = next;
-        keyTimer = KeyTime();
-        KeyTimeLeft01 = 1f;
-    }
-
-    private int TierIndex(float[] perTier) => Mathf.Clamp(CurrentFish.tier - 1, 0, perTier.Length - 1);
-    private float KeyTime() => keyTimePerTier[TierIndex(keyTimePerTier)];
-    private float Gain() =>
-        gainPerTier[TierIndex(gainPerTier)] * kailGainMultiplier[Mathf.Clamp(kailLevel - 1, 0, kailGainMultiplier.Length - 1)];
+    private int TierIndex(int length) => Mathf.Clamp(CurrentFish.tier - 1, 0, length - 1);
 
     // Dipanggil toko saat upgrade.
-    public void SetKailLevel(int level) => kailLevel = Mathf.Clamp(level, 1, kailGainMultiplier.Length);
-    public void SetSenarLevel(int level) => senarLevel = Mathf.Clamp(level, 1, maxWrongPerLevel.Length);
+    public void SetKailLevel(int level) => kailLevel = Mathf.Clamp(level, 1, boxSizePerLevel.Length);
+    public void SetSenarLevel(int level) => senarLevel = Mathf.Clamp(level, 1, tensionPerLevel.Length);
 }

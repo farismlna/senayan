@@ -1,90 +1,91 @@
 using DG.Tweening;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// Tampilan minigame tarik ikan. Hanya MEMBACA dan MENDENGAR ReelMinigame.
-// Bar tarik (vertikal), kotak tombol yang harus ditekan + sisa waktunya,
-// dan titik-titik ketegangan senar (penuh merah = senar hampir putus).
+// Tampilan minigame "Ikuti Ikan" (mengikuti panel IKUTI IKAN di Figma). Hanya MEMBACA dan MENDENGAR ReelMinigame.
+// Bar tangkap (kiri), jalur dengan kotak tangkap + ikon ikan, bar tegangan senar (bawah), titik tier ikan (atas).
 public class ReelMinigameUI : MonoBehaviour
 {
     [Header("Sumber Data")]
     [SerializeField] private ReelMinigame minigame;
 
     [Header("Panel")]
-    [Tooltip("CanvasGroup di panel minigame, untuk menyembunyikan panel saat tidak menarik ikan")]
+    [Tooltip("CanvasGroup panel minigame, untuk menyembunyikan panel saat tidak menarik ikan")]
     [SerializeField] private CanvasGroup group;
 
-    [Header("Bar Tarik (Pivot Y harus 0)")]
+    [Header("Bar Tangkap (Pivot Y harus 0)")]
     [SerializeField] private RectTransform barFill;
 
-    [Header("Kotak Tombol")]
-    [SerializeField] private RectTransform keyBox;
-    [SerializeField] private Text keyLabel;
-    [Tooltip("Garis sisa waktu di bawah kotak tombol (Pivot X harus 0)")]
-    [SerializeField] private RectTransform keyTimer;
+    [Header("Jalur")]
+    [Tooltip("Jalur vertikal tempat kotak dan ikan bergerak")]
+    [SerializeField] private RectTransform track;
+    [Tooltip("Kotak tangkap. Anchor bawah-melebar, Pivot Y = 0")]
+    [SerializeField] private RectTransform catchBox;
+    [SerializeField] private Image catchBoxImage;
+    [Tooltip("Ikon ikan. Anchor bawah-tengah, Pivot tengah")]
+    [SerializeField] private RectTransform fishIcon;
+    [SerializeField] private Color boxInColor = new Color(0.45f, 0.8f, 0.35f, 0.85f);
+    [SerializeField] private Color boxOutColor = new Color(0.95f, 0.85f, 0.65f, 0.85f);
 
-    [Header("Ketegangan Senar")]
-    [Tooltip("Titik-titik senar, urut dari kiri. Jumlahnya minimal sama dengan salah maksimal Senar level tertinggi")]
-    [SerializeField] private Image[] strainPips;
-    [SerializeField] private Color pipSafeColor = new Color(1f, 1f, 1f, 0.8f);
-    [SerializeField] private Color pipUsedColor = new Color(0.9f, 0.2f, 0.15f, 1f);
+    [Header("Tegangan Senar (Pivot X harus 0)")]
+    [SerializeField] private RectTransform tensionFill;
+    [SerializeField] private Image tensionImage;
+    [SerializeField] private Color tensionLowColor = new Color(1f, 0.85f, 0.35f);
+    [SerializeField] private Color tensionHighColor = new Color(0.9f, 0.2f, 0.15f);
 
-    private Key shownKey = Key.None;
+    [Header("Tier Ikan")]
+    [Tooltip("Titik tier ikan (tier 2 = 2 titik menyala). Urut dari kiri")]
+    [SerializeField] private Image[] tierPips;
+    [SerializeField] private Color pipOnColor = new Color(1f, 0.8f, 0.2f);
+    [SerializeField] private Color pipOffColor = new Color(1f, 1f, 1f, 0.15f);
+
+    private Vector2 panelPos;
+
+    private void Awake()
+    {
+        panelPos = ((RectTransform)group.transform).anchoredPosition;
+    }
 
     private void OnEnable()
     {
-        minigame.OnKeyResult += HandleKeyResult;
+        minigame.OnFishInBoxChanged += HandleFishInBoxChanged;
     }
 
     private void OnDisable()
     {
-        minigame.OnKeyResult -= HandleKeyResult;
+        minigame.OnFishInBoxChanged -= HandleFishInBoxChanged;
     }
 
     private void Update()
     {
         group.alpha = minigame.IsActive ? 1f : 0f;
-        if (!minigame.IsActive)
-        {
-            shownKey = Key.None;
-            return;
-        }
+        if (!minigame.IsActive) return;
 
+        float h = track.rect.height;
         barFill.localScale = new Vector3(1f, minigame.Bar, 1f);
 
-        // Kotak tombol baru muncul setelah jeda awal.
-        keyBox.gameObject.SetActive(minigame.IsReady);
-        keyTimer.localScale = new Vector3(minigame.KeyTimeLeft01, 1f, 1f);
-        if (minigame.IsReady && minigame.CurrentKey != shownKey)
-        {
-            shownKey = minigame.CurrentKey;
-            keyLabel.text = KeyName(shownKey);
-            keyBox.DOKill(true);
-            keyBox.DOPunchScale(Vector3.one * 0.25f, 0.2f, 6).SetLink(keyBox.gameObject);
-        }
+        // Kotak dan ikan di jalur (0 = bawah, 1 = atas).
+        catchBox.anchoredPosition = new Vector2(catchBox.anchoredPosition.x, minigame.BoxPos * h);
+        catchBox.sizeDelta = new Vector2(catchBox.sizeDelta.x, minigame.BoxSize * h);
+        fishIcon.anchoredPosition = new Vector2(fishIcon.anchoredPosition.x, minigame.FishPos * h);
+        catchBoxImage.color = minigame.FishInBox ? boxInColor : boxOutColor;
 
-        // Titik senar: hanya sebanyak batas Senar sekarang yang tampil.
-        for (int i = 0; i < strainPips.Length; i++)
-        {
-            strainPips[i].gameObject.SetActive(i < minigame.MaxWrong);
-            strainPips[i].color = i < minigame.WrongCount ? pipUsedColor : pipSafeColor;
-        }
-    }
-
-    private void HandleKeyResult(bool correct)
-    {
-        if (correct) return; // tombol benar sudah dapat efek "pop" saat tombol berganti
-
-        // Salah/terlambat: seluruh panel bergetar (kotak tombol sendiri sedang di-"pop").
+        // Tegangan: makin penuh makin merah, dan panel bergetar saat hampir putus.
+        tensionFill.localScale = new Vector3(minigame.Tension, 1f, 1f);
+        tensionImage.color = Color.Lerp(tensionLowColor, tensionHighColor, minigame.Tension);
         RectTransform panel = (RectTransform)group.transform;
-        panel.DOKill(true);
-        panel.DOShakeAnchorPos(0.25f, 12f, 20).SetLink(panel.gameObject);
+        float shake = minigame.IsReady && minigame.Tension > 0.6f ? (minigame.Tension - 0.6f) * 15f : 0f;
+        panel.anchoredPosition = panelPos + Random.insideUnitCircle * shake;
+
+        for (int i = 0; i < tierPips.Length; i++)
+            tierPips[i].color = minigame.CurrentFish != null && i < minigame.CurrentFish.tier ? pipOnColor : pipOffColor;
     }
 
-    // Nama tombol yang tampil di kotak.
-    private static string KeyName(Key key)
+    private void HandleFishInBoxChanged(bool inBox)
     {
-        return key == Key.Space ? "SPACE" : key.ToString();
+        // Ikan masuk kotak: kotak "pop" kecil.
+        if (!inBox) return;
+        catchBox.DOKill(true);
+        catchBox.DOPunchScale(new Vector3(0.15f, 0.05f, 0f), 0.2f, 6).SetLink(catchBox.gameObject);
     }
 }
