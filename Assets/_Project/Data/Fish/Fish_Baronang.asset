@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Fish_Baronang
   m_EditorClassIdentifier: Assembly-CSharp::FishData
   fishName: Baronang
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: d8b94130dc7a7e2479969053b024218c, type: 3}
   isJunk: 0
   zone: 0
   tier: 2

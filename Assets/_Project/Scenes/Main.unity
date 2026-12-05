@@ -10353,8 +10353,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 619402ce72aded743971396ee6425b85, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Bobber
-  nearScale: 0.3
-  farScale: 0.3
+  nearScale: 1
+  farScale: 1
   bobHeight: 0.05
   bobDuration: 0.8
   biteDip: 0.15
@@ -10409,8 +10409,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 5
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 0.85, g: 0.2, b: 0.15, a: 1}
+  m_Sprite: {fileID: 21300000, guid: 4648d75bb3fbee74fb59b60ab7710a21, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -10429,7 +10429,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -2.5, y: 0.5, z: 0}
-  m_LocalScale: {x: 0.3, y: 0.3, z: 0.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}

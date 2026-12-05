@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Fish_Cakalang
   m_EditorClassIdentifier: Assembly-CSharp::FishData
   fishName: Cakalang
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: ccfb880d7afe93f4189e89b96fc00fc3, type: 3}
   isJunk: 0
   zone: 1
   tier: 2

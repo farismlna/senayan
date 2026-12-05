@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Junk_Sandal
   m_EditorClassIdentifier: Assembly-CSharp::FishData
   fishName: Sandal
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 309ac691fcd3da04193348acfda4230b, type: 3}
   isJunk: 1
   zone: 0
   tier: 1
