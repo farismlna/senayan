@@ -2,8 +2,8 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Tampilan menu Istirahat (pause) + Pengaturan (volume) + Kontrol + Konfirmasi keluar.
-// Hanya MENDENGAR PauseMenu dan memanggil Pause/Resume/QuitToMenu. Slider volume memanggil AudioManager.
+// Tampilan menu Istirahat (pause) + Kontrol + Konfirmasi keluar. Pengaturan memakai SettingsUI (panel terpisah).
+// Hanya MENDENGAR PauseMenu dan memanggil Pause/Resume/QuitToMenu.
 // Semua tween memakai SetUpdate(true) supaya tetap jalan saat Time.timeScale = 0.
 public class PauseMenuUI : MonoBehaviour
 {
@@ -11,32 +11,23 @@ public class PauseMenuUI : MonoBehaviour
     [SerializeField] private PauseMenu pauseMenu;
 
     [Header("Overlay")]
-    [Tooltip("CanvasGroup di overlay gelap (induk semua panel di bawah)")]
+    [Tooltip("CanvasGroup di overlay gelap (induk panel Istirahat, Kontrol, Konfirmasi)")]
     [SerializeField] private CanvasGroup group;
     [Tooltip("Tombol pause kecil di HUD (untuk pemain yang pakai mouse)")]
     [SerializeField] private Button hudPauseButton;
 
     [Header("Panel (hanya satu yang tampil)")]
     [SerializeField] private RectTransform pausePanel;
-    [SerializeField] private RectTransform settingsPanel;
     [SerializeField] private RectTransform controlsPanel;
     [SerializeField] private RectTransform confirmPanel;
+    [Tooltip("Panel Pengaturan (SettingsUI). Taruh di luar overlay ini, supaya bisa dipakai Menu Utama juga")]
+    [SerializeField] private SettingsUI settings;
 
     [Header("Tombol Panel Istirahat")]
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button controlsButton;
     [SerializeField] private Button settingsButton;
     [SerializeField] private Button quitButton;
-
-    [Header("Panel Pengaturan")]
-    [SerializeField] private Slider masterSlider;
-    [SerializeField] private Slider musicSlider;
-    [SerializeField] private Slider sfxSlider;
-    [Tooltip("Teks angka 0-100 di kanan tiap slider (boleh kosong)")]
-    [SerializeField] private Text masterValueText;
-    [SerializeField] private Text musicValueText;
-    [SerializeField] private Text sfxValueText;
-    [SerializeField] private Button settingsBackButton;
 
     [Header("Panel Kontrol")]
     [SerializeField] private Button controlsBackButton;
@@ -50,28 +41,25 @@ public class PauseMenuUI : MonoBehaviour
         hudPauseButton.onClick.AddListener(pauseMenu.Pause);
         resumeButton.onClick.AddListener(pauseMenu.Resume);
         controlsButton.onClick.AddListener(() => ShowSub(controlsPanel));
-        settingsButton.onClick.AddListener(() => ShowSub(settingsPanel));
+        settingsButton.onClick.AddListener(OpenSettings);
         quitButton.onClick.AddListener(() => ShowSub(confirmPanel));
-        settingsBackButton.onClick.AddListener(BackToPause);
         controlsBackButton.onClick.AddListener(BackToPause);
         confirmNoButton.onClick.AddListener(BackToPause);
         confirmYesButton.onClick.AddListener(pauseMenu.QuitToMenu);
-
-        masterSlider.onValueChanged.AddListener(v => { if (AudioManager.Instance != null) AudioManager.Instance.SetMasterVolume(v); RefreshValueTexts(); });
-        musicSlider.onValueChanged.AddListener(v => { if (AudioManager.Instance != null) AudioManager.Instance.SetMusicVolume(v); RefreshValueTexts(); });
-        sfxSlider.onValueChanged.AddListener(v => { if (AudioManager.Instance != null) AudioManager.Instance.SetSfxVolume(v); RefreshValueTexts(); });
     }
 
     private void OnEnable()
     {
         pauseMenu.OnPauseChanged += HandlePauseChanged;
         pauseMenu.OnBack += BackToPause;
+        settings.OnClosed += HandleSettingsClosed;
     }
 
     private void OnDisable()
     {
         pauseMenu.OnPauseChanged -= HandlePauseChanged;
         pauseMenu.OnBack -= BackToPause;
+        settings.OnClosed -= HandleSettingsClosed;
     }
 
     private void Start()
@@ -94,64 +82,54 @@ public class PauseMenuUI : MonoBehaviour
         }
         else
         {
-            SaveVolumes();
+            if (settings.IsOpen) settings.Close();
             SetVisible(false);
         }
     }
 
+    private void OpenSettings()
+    {
+        pauseMenu.SubMenuOpen = true;
+        ShowOnly(null); // sembunyikan panel Istirahat selama Pengaturan terbuka
+        settings.Open();
+    }
+
+    // Pengaturan ditutup (tombol Kembali / Esc): kembali ke panel Istirahat kalau masih pause.
+    private void HandleSettingsClosed()
+    {
+        if (!PauseMenu.IsPaused) return;
+        pauseMenu.SubMenuOpen = false;
+        ShowOnly(pausePanel);
+    }
+
     private void ShowSub(RectTransform panel)
     {
-        if (panel == settingsPanel) LoadSliders();
         pauseMenu.SubMenuOpen = true;
         ShowOnly(panel);
     }
 
     private void BackToPause()
     {
-        SaveVolumes();
+        if (settings.IsOpen)
+        {
+            settings.Close(); // HandleSettingsClosed yang menampilkan panel Istirahat
+            return;
+        }
         pauseMenu.SubMenuOpen = false;
         ShowOnly(pausePanel);
     }
 
-    // Tampilkan satu panel saja, dengan animasi membal kecil.
+    // Tampilkan satu panel saja (null = semua disembunyikan), dengan animasi membal kecil.
     private void ShowOnly(RectTransform panel)
     {
         pausePanel.gameObject.SetActive(panel == pausePanel);
-        settingsPanel.gameObject.SetActive(panel == settingsPanel);
         controlsPanel.gameObject.SetActive(panel == controlsPanel);
         confirmPanel.gameObject.SetActive(panel == confirmPanel);
+        if (panel == null) return;
 
         panel.DOKill();
         panel.localScale = Vector3.one * 0.9f;
         panel.DOScale(1f, 0.2f).SetEase(Ease.OutBack).SetUpdate(true).SetLink(panel.gameObject);
-    }
-
-    // Isi slider dengan volume sekarang tanpa memicu onValueChanged.
-    private void LoadSliders()
-    {
-        AudioManager audio = AudioManager.Instance;
-        if (audio == null) return;
-        masterSlider.SetValueWithoutNotify(audio.MasterVolume);
-        musicSlider.SetValueWithoutNotify(audio.MusicVolume);
-        sfxSlider.SetValueWithoutNotify(audio.SfxVolume);
-        RefreshValueTexts();
-    }
-
-    private void RefreshValueTexts()
-    {
-        SetPercent(masterValueText, masterSlider.value);
-        SetPercent(musicValueText, musicSlider.value);
-        SetPercent(sfxValueText, sfxSlider.value);
-    }
-
-    private static void SetPercent(Text text, float value)
-    {
-        if (text != null) text.text = Mathf.RoundToInt(value * 100f).ToString();
-    }
-
-    private static void SaveVolumes()
-    {
-        if (AudioManager.Instance != null) AudioManager.Instance.SaveVolumes();
     }
 
     private void SetVisible(bool visible)
