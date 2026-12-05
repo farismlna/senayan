@@ -46,6 +46,19 @@ public class IceBoxUI : MonoBehaviour
     [SerializeField] private Color validColor = new Color(0.45f, 0.9f, 0.4f);
     [SerializeField] private Color invalidColor = new Color(0.95f, 0.3f, 0.25f);
 
+    [Header("Info Ikan saat Kursor di Atasnya (opsional)")]
+    [Tooltip("Panel kecil yang mengikuti kursor. Taruh paling bawah di dalam IceBoxPanel, matikan Raycast Target. Atur Pivot supaya muncul di samping kursor, misal (-0.1, 1.1)")]
+    [SerializeField] private RectTransform tooltip;
+    [SerializeField] private Text tooltipNameText;
+    [Tooltip("Berat dan harga ikan")]
+    [SerializeField] private Text tooltipInfoText;
+
+    [Header("Persen Isi Box (opsional)")]
+    [Tooltip("Teks persen isi, misal \"75%\"")]
+    [SerializeField] private Text fillPercentText;
+    [Tooltip("Gambar bar isi. Image Type harus Filled")]
+    [SerializeField] private Image fillBar;
+
     [Header("Label (placeholder, boleh diganti tim)")]
     [SerializeField] private string titleLabel = "BOX ES";
     [SerializeField] private string valueLabel = "Nilai";
@@ -86,7 +99,11 @@ public class IceBoxUI : MonoBehaviour
     private void Update()
     {
         openButton.interactable = iceBox.CanOpen && !iceBox.IsOpen;
-        if (!iceBox.IsOpen) return;
+        if (!iceBox.IsOpen)
+        {
+            ShowTooltip(null, Vector2.zero);
+            return;
+        }
 
         discardButton.interactable = held != null;
         pendingLabel.SetActive(iceBox.Pending != null && held != iceBox.Pending);
@@ -98,6 +115,17 @@ public class IceBoxUI : MonoBehaviour
         RectTransformUtility.ScreenPointToLocalPointInRectangle(grid, screen, null, out Vector2 local);
         bool overGrid = RectTransformUtility.RectangleContainsScreenPoint(grid, screen, null);
         bool overPending = RectTransformUtility.RectangleContainsScreenPoint(pendingArea, screen, null);
+
+        // Info ikan di bawah kursor (hanya saat tidak sedang memegang ikan).
+        CaughtFish hovered = null;
+        if (held == null)
+        {
+            if (overGrid)
+                hovered = iceBox.GetFishAt(new Vector2Int(Mathf.FloorToInt(local.x / cellSize), Mathf.FloorToInt(-local.y / cellSize)));
+            else if (overPending)
+                hovered = iceBox.Pending;
+        }
+        ShowTooltip(hovered, screen);
 
         if (held == null)
         {
@@ -206,6 +234,9 @@ public class IceBoxUI : MonoBehaviour
     {
         held = null;
         titleText.text = $"{titleLabel} {iceBox.UsedSlots}/{iceBox.Capacity}";
+        float fill = iceBox.Capacity > 0 ? (float)iceBox.UsedSlots / iceBox.Capacity : 0f;
+        if (fillPercentText != null) fillPercentText.text = $"{Mathf.RoundToInt(fill * 100f)}%";
+        if (fillBar != null) fillBar.fillAmount = fill;
         valueText.text = $"{valueLabel}: {MoneyFormat.ToRupiah(iceBox.TotalValue)}";
 
         if (builtGridSize != iceBox.GridSize) BuildCells();
@@ -223,6 +254,19 @@ public class IceBoxUI : MonoBehaviour
             Image view = CreateFishView(iceBox.Pending);
             view.rectTransform.anchoredPosition = center + new Vector2(-view.rectTransform.sizeDelta.x, view.rectTransform.sizeDelta.y) / 2f;
         }
+    }
+
+    // Tampilkan info ikan di posisi kursor (null = sembunyikan).
+    private void ShowTooltip(CaughtFish fish, Vector2 screen)
+    {
+        if (tooltip == null) return;
+        bool show = fish != null;
+        if (tooltip.gameObject.activeSelf != show) tooltip.gameObject.SetActive(show);
+        if (!show) return;
+
+        tooltip.position = screen; // Canvas Screen Space Overlay: posisi dunia = pixel layar
+        if (tooltipNameText != null) tooltipNameText.text = fish.Fish.fishName;
+        if (tooltipInfoText != null) tooltipInfoText.text = $"{fish.Weight:0.0} kg  {MoneyFormat.ToRupiah(fish.Price)}";
     }
 
     private void BuildCells()
