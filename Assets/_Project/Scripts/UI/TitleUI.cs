@@ -44,6 +44,7 @@ public class TitleUI : MonoBehaviour
     private void HandleClick()
     {
         startButton.interactable = false;
+        WebFocus.FocusCanvas(); // supaya Spasi langsung berfungsi tanpa klik lagi
         dayCycle.StartGame();
         group.DOFade(0f, 0.4f).SetLink(gameObject).OnComplete(Hide);
     }
