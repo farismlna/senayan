@@ -3390,6 +3390,51 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 352381509}
   m_CullTransparentMesh: 1
+--- !u!1 &359640363
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 359640365}
+  - component: {fileID: 359640364}
+  m_Layer: 0
+  m_Name: CatchLog
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &359640364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 359640363}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70189f2e8eaae8d44b05fb1c6b02aa24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CatchLog
+  bite: {fileID: 162680713}
+--- !u!4 &359640365
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 359640363}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &368261679
 GameObject:
   m_ObjectHideFlags: 0
@@ -5315,6 +5360,9 @@ MonoBehaviour:
   startButton: {fileID: 590442958}
   titleText: {fileID: 2101996830}
   hintText: {fileID: 1463645928}
+  settingsButton: {fileID: 0}
+  settings: {fileID: 0}
+  quitButton: {fileID: 0}
 --- !u!114 &590442958
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5715,6 +5763,9 @@ MonoBehaviour:
   timeFill: {fileID: 2035330186}
   timeFillImage: {fileID: 2035330187}
   debtText: {fileID: 227365655}
+  clockText: {fileID: 0}
+  magribWarning: {fileID: 0}
+  warningDuration: 3
   morningColor: {r: 1, g: 0.85, b: 0.4, a: 1}
   magribColor: {r: 0.9, g: 0.35, b: 0.2, a: 1}
 --- !u!114 &608458612
@@ -6041,6 +6092,7 @@ MonoBehaviour:
   market: {fileID: 1431359422}
   shop: {fileID: 1431359427}
   location: {fileID: 1431359423}
+  iceBox: {fileID: 0}
   musicFishing: {fileID: 0}
   musicTitle: {fileID: 0}
   ambienceWaves: {fileID: 0}
@@ -6061,6 +6113,16 @@ MonoBehaviour:
   sfxMagrib: {fileID: 0}
   sfxWin: {fileID: 0}
   sfxLose: {fileID: 0}
+  sfxCatchByTier:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  sfxLineTension: {fileID: 0}
+  tensionThreshold: 0.75
+  tensionInterval: 0.6
+  sfxBoxOpen: {fileID: 0}
+  sfxMagribWarning: {fileID: 0}
 --- !u!4 &630905929
 Transform:
   m_ObjectHideFlags: 0
@@ -7742,6 +7804,9 @@ MonoBehaviour:
   tackle: {fileID: 162680715}
   totalDays: 3
   dayDuration: 240
+  startHour: 6
+  endHour: 18
+  warningHour: 17
   showTitle: 1
 --- !u!114 &885026869
 MonoBehaviour:
@@ -10986,6 +11051,53 @@ MonoBehaviour:
   m_EffectColor: {r: 0.23137255, g: 0.16862746, b: 0.13725491, a: 1}
   m_EffectDistance: {x: 3, y: -3}
   m_UseGraphicAlpha: 1
+--- !u!1 &1258470211
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1258470213}
+  - component: {fileID: 1258470212}
+  m_Layer: 0
+  m_Name: DayReport
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1258470212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1258470211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 820f3d56f6319634e85cbd1c51e44259, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DayReport
+  dayCycle: {fileID: 885026868}
+  market: {fileID: 1431359422}
+  bite: {fileID: 162680713}
+--- !u!4 &1258470213
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1258470211}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1290892287
 GameObject:
   m_ObjectHideFlags: 0
@@ -13928,6 +14040,11 @@ MonoBehaviour:
   - {r: 0.7529412, g: 0.22352941, b: 0.16862746, a: 1}
   validColor: {r: 0.45, g: 0.9, b: 0.4, a: 1}
   invalidColor: {r: 0.95, g: 0.3, b: 0.25, a: 1}
+  tooltip: {fileID: 0}
+  tooltipNameText: {fileID: 0}
+  tooltipInfoText: {fileID: 0}
+  fillPercentText: {fileID: 0}
+  fillBar: {fileID: 0}
   titleLabel: BOX ES
   valueLabel: Nilai
 --- !u!225 &1619418565
@@ -15471,6 +15588,52 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1797631343}
   m_CullTransparentMesh: 1
+--- !u!1 &1819992388
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1819992390}
+  - component: {fileID: 1819992389}
+  m_Layer: 0
+  m_Name: PauseMenu
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1819992389
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1819992388}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2926e5a078331704aa2ef0ac66ea61bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PauseMenu
+  dayCycle: {fileID: 885026868}
+  iceBox: {fileID: 1431359424}
+--- !u!4 &1819992390
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1819992388}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1825321748
 GameObject:
   m_ObjectHideFlags: 0
@@ -17280,6 +17443,7 @@ MonoBehaviour:
   musicSource: {fileID: 1992788537}
   ambienceSource: {fileID: 1992788536}
   sfxSource: {fileID: 1992788535}
+  masterVolume: 1
   musicVolume: 0.6
   ambienceVolume: 0.35
   sfxVolume: 1
@@ -18829,3 +18993,6 @@ SceneRoots:
   - {fileID: 2074056470}
   - {fileID: 595426248}
   - {fileID: 1041476871}
+  - {fileID: 1819992390}
+  - {fileID: 1258470213}
+  - {fileID: 359640365}
