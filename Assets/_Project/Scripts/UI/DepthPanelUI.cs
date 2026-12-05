@@ -35,9 +35,11 @@ public class DepthPanelUI : MonoBehaviour
     [SerializeField] private string chargingLabel = "LEMPAR";
     [SerializeField] private string waitingLabel = "MENUNGGU";
     [SerializeField] private string bitingLabel = "DISAMBAR!";
+    [SerializeField] private string liveBaitLabel = "UMPAN HIDUP";
     [SerializeField] private string chargingHint = "Lepas SPASI";
     [SerializeField] private string waitingHint = "SPASI = gulung";
     [SerializeField] private string bitingHint = "Tekan SPASI!";
+    [SerializeField] private string liveBaitHint = "Ikan besar datang!";
 
     private void Start()
     {
@@ -69,6 +71,11 @@ public class DepthPanelUI : MonoBehaviour
         {
             statusText.text = bitingLabel;
             hintText.text = bitingHint;
+        }
+        else if (bite.LiveBaitTier > 0)
+        {
+            statusText.text = liveBaitLabel;
+            hintText.text = liveBaitHint;
         }
         else
         {

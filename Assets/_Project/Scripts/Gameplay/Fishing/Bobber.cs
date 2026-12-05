@@ -23,7 +23,14 @@ public class Bobber : MonoBehaviour
     [Tooltip("Seberapa dalam pelampung tenggelam saat ikan menyambar")]
     [SerializeField] private float biteDip = 0.15f;
 
+    [Header("Umpan Hidup")]
+    [Tooltip("Warna pelampung saat ada umpan hidup")]
+    [SerializeField] private Color liveBaitColor = new Color(1f, 0.8f, 0.2f);
+    [Tooltip("(Opsional) Tanda bintang di atas pelampung, aktif saat ada umpan hidup. Objek anak Bobber")]
+    [SerializeField] private GameObject liveBaitMark;
+
     private SpriteRenderer spriteRenderer;
+    private Color normalColor;
     private Vector3 restPosition; // posisi pelampung saat diam di air
     private float restScale;
 
@@ -34,6 +41,8 @@ public class Bobber : MonoBehaviour
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
         spriteRenderer.enabled = false;
+        normalColor = spriteRenderer.color;
+        if (liveBaitMark != null) liveBaitMark.SetActive(false);
     }
 
     // Terbang dari 'from' ke 'to' dengan lengkungan. depth (0..1) mengatur ukuran akhir.
@@ -69,6 +78,13 @@ public class Bobber : MonoBehaviour
                 spriteRenderer.enabled = false;
                 onDone?.Invoke();
             });
+    }
+
+    // Umpan hidup aktif: pelampung berganti warna (dan tanda bintang muncul kalau ada).
+    public void SetLiveBait(bool on)
+    {
+        spriteRenderer.color = on ? liveBaitColor : normalColor;
+        if (liveBaitMark != null) liveBaitMark.SetActive(on);
     }
 
     // Ikan menyambar: pelampung tenggelam cepat lalu bergetar.

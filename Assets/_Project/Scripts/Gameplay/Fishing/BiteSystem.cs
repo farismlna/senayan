@@ -63,6 +63,8 @@ public class BiteSystem : MonoBehaviour
     public event Action OnLineSnapped;
     // Dikirim saat ikan kecil yang kalah berubah jadi umpan hidup.
     public event Action<FishData> OnLiveBait;
+    // Dikirim saat ikan lepas biasa (bar habis, tidak jadi umpan hidup).
+    public event Action<FishData> OnFishEscaped;
 
     private FishData bitingFish;
     private float bitingWeight;
@@ -114,13 +116,13 @@ public class BiteSystem : MonoBehaviour
 
         if (IsBiting) bobber.StopBite();
         StopWaiting();
-        LiveBaitTier = 0;
+        SetLiveBaitTier(0);
         cast.ReelIn();
     }
 
     private void HandleBobberLanded(float depth)
     {
-        LiveBaitTier = 0;
+        SetLiveBaitTier(0);
         activeBait = baitBag != null ? baitBag.UseSelected() : BaitBag.BaitType.None;
         if (activeBait != BaitBag.BaitType.None) Debug.Log($"Pakai umpan {activeBait}");
         StartWaiting();
@@ -149,7 +151,7 @@ public class BiteSystem : MonoBehaviour
             }
 
             FishData fish = PickFish(cast.CurrentDepth);
-            LiveBaitTier = 0; // umpan hidup habis dimakan begitu ada yang menyambar
+            SetLiveBaitTier(0); // umpan hidup habis dimakan begitu ada yang menyambar
             if (fish == null) continue; // tidak ada ikan di kedalaman ini
 
             // Ada yang menyambar!
@@ -198,7 +200,7 @@ public class BiteSystem : MonoBehaviour
         int nextTier = fish.tier + 1;
         if (HasFishOfTier(nextTier))
         {
-            LiveBaitTier = nextTier;
+            SetLiveBaitTier(nextTier);
             Debug.Log($"{fish.fishName} lepas tapi terluka, jadi umpan hidup! Tunggu ikan tier {nextTier}...");
             OnLiveBait?.Invoke(fish);
             bobber.StopBite();
@@ -207,6 +209,7 @@ public class BiteSystem : MonoBehaviour
         }
 
         Debug.Log($"{fish.fishName} lepas.");
+        OnFishEscaped?.Invoke(fish);
         cast.ReelIn();
     }
 
@@ -215,6 +218,13 @@ public class BiteSystem : MonoBehaviour
         Debug.Log($"Senar putus! {fish.fishName} kabur membawa kail.");
         OnLineSnapped?.Invoke();
         cast.ReelIn();
+    }
+
+    // Ubah umpan hidup sekaligus warna pelampung, supaya pemain tahu ada umpan hidup.
+    private void SetLiveBaitTier(int tier)
+    {
+        LiveBaitTier = tier;
+        bobber.SetLiveBait(tier > 0);
     }
 
     private bool HasFishOfTier(int tier)
