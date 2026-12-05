@@ -64,6 +64,7 @@ public class CastController : MonoBehaviour
     public bool BlockedByMenu { get; set; }
 
     // Event untuk sistem berikutnya (gigitan ikan, SFX, UI).
+    public event Action OnCast;                 // Spasi dilepas, joran mengibas
     public event Action<float> OnBobberLanded;  // kirim kedalaman 0..1
     public event Action OnReeledIn;
 
@@ -105,6 +106,7 @@ public class CastController : MonoBehaviour
     {
         State = CastState.Flying;
         CurrentDepth = Power * MaxDepth;
+        OnCast?.Invoke();
 
         // Kibaskan joran ke depan lalu kembali tegak.
         if (rodPivot != null)

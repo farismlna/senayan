@@ -54,6 +54,8 @@ public class BiteSystem : MonoBehaviour
     public int LiveBaitTier { get; private set; }
 
     // Dikirim saat ikan berhasil dikait (sebelum minigame).
+    // Pelampung tenggelam: ada ikan menyambar (belum dikait).
+    public event Action OnFishBite;
     public event Action<FishData, float> OnFishHooked;
     // Dikirim saat pemain terlambat menekan Spasi.
     public event Action OnFishMissed;
@@ -159,6 +161,7 @@ public class BiteSystem : MonoBehaviour
             bitingWeight = fish.RandomWeight();
             IsBiting = true;
             bobber.PlayBite();
+            OnFishBite?.Invoke();
 
             yield return new WaitForSeconds(hookWindow);
 
