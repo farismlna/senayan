@@ -185,3 +185,15 @@ File ada di `Assets/_Project/Audio/SFX/`. Usulan (boleh diganti setelah didengar
 | UiClickSound → Click Sound | UI/25_ui_click |
 
 Masih kosong (belum ada file): musik judul dan mancing, perahu, magrib, peringatan magrib, menang, gagal.
+
+## 8. Langit gradasi (SkyGradient)
+
+Langit dibuat lewat kode dari warna artist (pagi, siang, sore, magrib) dan berganti halus mengikuti jam DayCycle. Artist cukup mengirim 1 gambar pemandangan dengan **bagian langit transparan**.
+
+1. Buat GameObject `Sky` (di luar Canvas), tambah **SpriteRenderer** (Sprite dibiarkan kosong) dan **SkyGradient**.
+2. Isi `Day Cycle`. Atur `Size` dan posisi sampai kotak kuning di Scene view menutup area langit, dari atas layar sampai sedikit di bawah garis cakrawala.
+3. Sorting: Sorting Order `Sky` **lebih kecil** dari gambar pemandangan, supaya langit tampil di belakang.
+4. **Jangan** masukkan `Sky` ke `Roots` di SkyTint. Pemandangannya tetap di SkyTint supaya laut dan gunung ikut menghangat saat sore.
+5. Warna dan jam tiap waktu bisa diubah di `Keys`: Pagi 06.00, Siang 10.00, Sore 14.00, Magrib 17.00. Bawah Siang dipasang putih (di contoh artist "0% opacity" tampil putih).
+
+Tes: Play, lalu kecilkan `Day Duration` di DayCycle (misal 30 detik). Warna langit harus berpindah dari biru-kuning ke biru tua-jingga sebelum magrib.
