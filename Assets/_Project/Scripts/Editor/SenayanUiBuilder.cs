@@ -162,6 +162,475 @@ namespace Senayan.EditorTools
         }
 
         // =====================================================================
+        // FASE 2 (Poin 1): Setup TabGroup & Non-Overlapping Layout DockPanel (S-09 / S-11)
+        // =====================================================================
+        [MenuItem("Senayan/Fase 2 - Setup TabGroup & DockPanel (S-09 / S-11)", false, 20)]
+        public static void RunFase2SetupDockTabGroup()
+        {
+            if (!EnsureEditModeAndMainScene(out Scene scene)) return;
+
+            Canvas canvas = Object.FindFirstObjectByType<Canvas>(FindObjectsInactive.Include);
+            Transform dockTf = canvas != null ? canvas.transform.Find("DockPanel") : null;
+            if (dockTf == null)
+            {
+                EditorUtility.DisplayDialog(
+                    "Senayan UI Builder",
+                    "DockPanel tidak ditemukan di dalam Canvas pada Main.unity.",
+                    "OK");
+                return;
+            }
+
+            Font fontDisplay = AssetDatabase.LoadAssetAtPath<Font>(FontDisplayPath)
+                               ?? AssetDatabase.LoadAssetAtPath<Font>(FontDisplayRegPath);
+            Font fontBody = AssetDatabase.LoadAssetAtPath<Font>(FontBodyPath) ?? fontDisplay;
+            Sprite uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+
+            Undo.IncrementCurrentGroup();
+            Undo.SetCurrentGroupName("Senayan Fase 2 - DockPanel TabGroup & Layout");
+            int undoGroup = Undo.GetCurrentGroup();
+
+            // 1. Cari & selamatkan semua anak bawaan DockPanel (termasuk jika sudah pernah direparent)
+            Transform infoText   = FindDeepChild(dockTf, "InfoText");
+            Transform sellBtn    = FindDeepChild(dockTf, "SellButton");
+            Transform sailBtn    = FindDeepChild(dockTf, "SailButton");
+
+            string[] upgradeNames = { "ShopRow_Joran", "ShopRow_Kail", "ShopRow_Senar", "ShopRow_BoxEs" };
+            string[] itemNames    = { "ItemRow_UmpanMerah", "ItemRow_UmpanKuning", "ItemRow_SetPancing", "ItemRow_ZonaLaut" };
+
+            Transform[] upgradeRows = new Transform[upgradeNames.Length];
+            for (int i = 0; i < upgradeNames.Length; i++) upgradeRows[i] = FindDeepChild(dockTf, upgradeNames[i]);
+
+            Transform[] itemRows = new Transform[itemNames.Length];
+            for (int i = 0; i < itemNames.Length; i++) itemRows[i] = FindDeepChild(dockTf, itemNames[i]);
+
+            // Kembalikan sementara ke DockPanel sebelum menghapus wrapper lama (agar idempotent)
+            ReparentKeepSafe(infoText, dockTf);
+            ReparentKeepSafe(sellBtn, dockTf);
+            ReparentKeepSafe(sailBtn, dockTf);
+            foreach (Transform r in upgradeRows) ReparentKeepSafe(r, dockTf);
+            foreach (Transform r in itemRows) ReparentKeepSafe(r, dockTf);
+
+            DestroyExistingChild(dockTf, "DockHeader");
+            DestroyExistingChild(dockTf, "ShopTabRoot");
+            DestroyExistingChild(dockTf, "DockSidebar");
+
+            // 2. Ukuran & posisi DockPanel: 1460x720, geser y=-24 agar aman di bawah DayHud/PauseButton & di atas BaitHud/BoxWedge
+            RectTransform dockRt = (RectTransform)dockTf;
+            Undo.RecordObject(dockRt, "Resize DockPanel");
+            dockRt.anchorMin = dockRt.anchorMax = new Vector2(0.5f, 0.5f);
+            dockRt.pivot = new Vector2(0.5f, 0.5f);
+            dockRt.sizeDelta = new Vector2(1460f, 720f);
+            dockRt.anchoredPosition = new Vector2(0f, -24f);
+
+            Image dockImg = dockTf.GetComponent<Image>();
+            if (dockImg != null)
+            {
+                Undo.RecordObject(dockImg, "Style DockPanel");
+                dockImg.color = ColNavy;
+            }
+            EnsureOutlineAndShadow(dockTf.gameObject, ColBrown, 4f, 6f);
+
+            // 3. Header Bar (top 0..76) — Orange #E8743B sesuai Figma S-11 "WARUNG DERMAGA"
+            GameObject header = CreateTopStretchBar("DockHeader", dockTf, 76f, 0f, ColOrange, null);
+            EnsureOutlineAndShadow(header, ColBrown, 3f, 0f);
+            Text headerTitle = CreateStretchText("TitleText", header.transform, "WARUNG DERMAGA", fontDisplay, 32, ColCream, TextAnchor.MiddleLeft);
+            headerTitle.rectTransform.offsetMin = new Vector2(32f, 0f);
+            headerTitle.rectTransform.offsetMax = new Vector2(-32f, 0f);
+            headerTitle.raycastTarget = false;
+
+            // 4. Kolom Kiri: ShopTabRoot (x: 28..960, y: 96..696 -> width 932, height 600)
+            GameObject tabRoot = new GameObject("ShopTabRoot", typeof(RectTransform), typeof(TabGroup));
+            Undo.RegisterCreatedObjectUndo(tabRoot, "Create ShopTabRoot");
+            tabRoot.transform.SetParent(dockTf, false);
+            RectTransform tabRootRt = (RectTransform)tabRoot.transform;
+            tabRootRt.anchorMin = new Vector2(0f, 0f);
+            tabRootRt.anchorMax = new Vector2(0f, 1f);
+            tabRootRt.pivot = new Vector2(0f, 1f);
+            tabRootRt.offsetMin = new Vector2(28f, 24f);
+            tabRootRt.offsetMax = new Vector2(960f, -96f); // lebar = 932, tinggi = 600
+
+            // Tab Bar (top 0..56) dengan HorizontalLayoutGroup — mustahil bertumpuk
+            GameObject tabBar = new GameObject("TabBar", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            Undo.RegisterCreatedObjectUndo(tabBar, "Create TabBar");
+            tabBar.transform.SetParent(tabRoot.transform, false);
+            RectTransform tabBarRt = (RectTransform)tabBar.transform;
+            tabBarRt.anchorMin = new Vector2(0f, 1f);
+            tabBarRt.anchorMax = new Vector2(1f, 1f);
+            tabBarRt.pivot = new Vector2(0.5f, 1f);
+            tabBarRt.anchoredPosition = Vector2.zero;
+            tabBarRt.sizeDelta = new Vector2(0f, 56f);
+
+            HorizontalLayoutGroup hlg = tabBar.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 14f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+            hlg.childForceExpandHeight = true;
+
+            Button tabUpgradeBtn = CreateTabButton("TabButton_Upgrade", tabBar.transform, "UPGRADE ALAT", fontDisplay, 22, uiSprite);
+            Button tabItemBtn    = CreateTabButton("TabButton_Item",    tabBar.transform, "UMPAN & PERLENGKAPAN", fontDisplay, 22, uiSprite);
+
+            // Area isi tab (y: 72..600 -> tinggi 528px, cukup lega untuk 4 baris x 96px + spacing 16px = 456px)
+            GameObject panelUpgrade = CreateShopTabContent("TabPanel_Upgrade", tabRoot.transform);
+            GameObject panelItem    = CreateShopTabContent("TabPanel_Item",    tabRoot.transform);
+
+            foreach (Transform row in upgradeRows)
+            {
+                if (row == null) continue;
+                ReparentKeepSafe(row, panelUpgrade.transform);
+                StyleShopRow(row, "LevelText", fontDisplay, fontBody, uiSprite);
+            }
+
+            foreach (Transform row in itemRows)
+            {
+                if (row == null) continue;
+                ReparentKeepSafe(row, panelItem.transform);
+                StyleShopRow(row, "OwnedText", fontDisplay, fontBody, uiSprite);
+            }
+
+            // Wire TabGroup (2 tab: Upgrade Alat & Umpan/Perlengkapan)
+            TabGroup tabGroup = tabRoot.GetComponent<TabGroup>();
+            SerializedObject tgSo = new SerializedObject(tabGroup);
+            SerializedProperty tabsProp = tgSo.FindProperty("tabs");
+            if (tabsProp != null && tabsProp.isArray)
+            {
+                tabsProp.arraySize = 2;
+                tabsProp.GetArrayElementAtIndex(0).FindPropertyRelative("button").objectReferenceValue = tabUpgradeBtn;
+                tabsProp.GetArrayElementAtIndex(0).FindPropertyRelative("panel").objectReferenceValue  = panelUpgrade;
+                tabsProp.GetArrayElementAtIndex(1).FindPropertyRelative("button").objectReferenceValue = tabItemBtn;
+                tabsProp.GetArrayElementAtIndex(1).FindPropertyRelative("panel").objectReferenceValue  = panelItem;
+            }
+            SerializedProperty startTabProp = tgSo.FindProperty("startTab");
+            if (startTabProp != null) startTabProp.intValue = 0;
+            SerializedProperty selColProp = tgSo.FindProperty("selectedColor");
+            if (selColProp != null) selColProp.colorValue = ColOrange;
+            SerializedProperty normColProp = tgSo.FindProperty("normalColor");
+            if (normColProp != null) normColProp.colorValue = ColCreamDark;
+            tgSo.ApplyModifiedProperties();
+            EditorUtility.SetDirty(tabGroup);
+
+            // Tampilkan tab 0 di Edit Mode agar langsung kelihatan rapi tanpa tumpuk
+            panelUpgrade.SetActive(true);
+            panelItem.SetActive(false);
+
+            // 5. Kolom Kanan: DockSidebar (x: 988..1432 -> width 444, height 600, Dark Brown #3B2B23 sesuai Figma)
+            GameObject sidebar = new GameObject("DockSidebar", typeof(RectTransform), typeof(Image));
+            Undo.RegisterCreatedObjectUndo(sidebar, "Create DockSidebar");
+            sidebar.transform.SetParent(dockTf, false);
+            RectTransform sbRt = (RectTransform)sidebar.transform;
+            sbRt.anchorMin = new Vector2(1f, 0f);
+            sbRt.anchorMax = new Vector2(1f, 1f);
+            sbRt.pivot = new Vector2(1f, 1f);
+            sbRt.offsetMin = new Vector2(-472f, 24f);
+            sbRt.offsetMax = new Vector2(-28f, -96f); // lebar = 444, tinggi = 600
+            sidebar.GetComponent<Image>().color = ColBrown;
+            EnsureOutlineAndShadow(sidebar, ColNavy, 3f, 0f);
+
+            // Garis aksen oranye di tepi kiri sidebar (sesuai Figma S-11)
+            GameObject sbAccent = new GameObject("LeftAccent", typeof(RectTransform), typeof(Image));
+            Undo.RegisterCreatedObjectUndo(sbAccent, "Create LeftAccent");
+            sbAccent.transform.SetParent(sidebar.transform, false);
+            RectTransform sbaRt = (RectTransform)sbAccent.transform;
+            sbaRt.anchorMin = new Vector2(0f, 0f);
+            sbaRt.anchorMax = new Vector2(0f, 1f);
+            sbaRt.pivot = new Vector2(0f, 0.5f);
+            sbaRt.sizeDelta = new Vector2(6f, 0f);
+            sbaRt.anchoredPosition = Vector2.zero;
+            sbAccent.GetComponent<Image>().color = ColOrange;
+
+            // Judul Sidebar (top 24..64)
+            Text sbTitle = CreateText("SidebarTitle", sidebar.transform, "JUAL & BERLAYAR", fontDisplay, 24, ColCream,
+                TextAnchor.MiddleCenter, Vector2.zero, Vector2.zero);
+            RectTransform sbtRt = sbTitle.rectTransform;
+            sbtRt.anchorMin = new Vector2(0f, 1f);
+            sbtRt.anchorMax = new Vector2(1f, 1f);
+            sbtRt.pivot = new Vector2(0.5f, 1f);
+            sbtRt.anchoredPosition = new Vector2(0f, -24f);
+            sbtRt.sizeDelta = new Vector2(-48f, 44f);
+            sbTitle.raycastTarget = false;
+
+            // Kotak Info Box Es (top 88..280)
+            GameObject infoBox = new GameObject("InfoBox", typeof(RectTransform), typeof(Image));
+            Undo.RegisterCreatedObjectUndo(infoBox, "Create InfoBox");
+            infoBox.transform.SetParent(sidebar.transform, false);
+            RectTransform ibRt = (RectTransform)infoBox.transform;
+            ibRt.anchorMin = new Vector2(0f, 1f);
+            ibRt.anchorMax = new Vector2(1f, 1f);
+            ibRt.pivot = new Vector2(0.5f, 1f);
+            ibRt.anchoredPosition = new Vector2(0f, -88f);
+            ibRt.sizeDelta = new Vector2(-56f, 180f);
+            infoBox.GetComponent<Image>().color = ColNavy;
+            EnsureOutlineAndShadow(infoBox, ColCreamDark, 2f, 0f);
+
+            if (infoText != null)
+            {
+                ReparentKeepSafe(infoText, infoBox.transform);
+                RectTransform itRt = (RectTransform)infoText;
+                Undo.RecordObject(itRt, "Layout InfoText");
+                itRt.anchorMin = Vector2.zero;
+                itRt.anchorMax = Vector2.one;
+                itRt.offsetMin = new Vector2(16f, 16f);
+                itRt.offsetMax = new Vector2(-16f, -16f);
+                Text t = infoText.GetComponent<Text>();
+                if (t != null)
+                {
+                    Undo.RecordObject(t, "Style InfoText");
+                    t.font = fontDisplay;
+                    t.fontSize = 26;
+                    t.color = ColYellow;
+                    t.alignment = TextAnchor.MiddleCenter;
+                    t.lineSpacing = 1.3f;
+                }
+            }
+
+            // SellButton (bottom 122..196 -> 74px height)
+            if (sellBtn != null)
+            {
+                ReparentKeepSafe(sellBtn, sidebar.transform);
+                RectTransform sRt = (RectTransform)sellBtn;
+                Undo.RecordObject(sRt, "Layout SellButton");
+                sRt.anchorMin = new Vector2(0f, 0f);
+                sRt.anchorMax = new Vector2(1f, 0f);
+                sRt.pivot = new Vector2(0.5f, 0f);
+                sRt.anchoredPosition = new Vector2(0f, 122f);
+                sRt.sizeDelta = new Vector2(-56f, 74f);
+                StyleExistingButton(sellBtn.gameObject, ColOrange, ColCream, fontDisplay, 24, uiSprite);
+            }
+
+            // SailButton (bottom 28..102 -> 74px height)
+            if (sailBtn != null)
+            {
+                ReparentKeepSafe(sailBtn, sidebar.transform);
+                RectTransform slRt = (RectTransform)sailBtn;
+                Undo.RecordObject(slRt, "Layout SailButton");
+                slRt.anchorMin = new Vector2(0f, 0f);
+                slRt.anchorMax = new Vector2(1f, 0f);
+                slRt.pivot = new Vector2(0.5f, 0f);
+                slRt.anchoredPosition = new Vector2(0f, 28f);
+                slRt.sizeDelta = new Vector2(-56f, 74f);
+                StyleExistingButton(sailBtn.gameObject, ColCream, ColNavy, fontDisplay, 22, uiSprite);
+            }
+
+            Undo.CollapseUndoOperations(undoGroup);
+            EditorSceneManager.MarkSceneDirty(scene);
+            Selection.activeGameObject = dockTf.gameObject;
+
+            Debug.Log("[SenayanUiBuilder] Fase 2 DockPanel TabGroup selesai (2 tab + sidebar kanan, 0 overlap).");
+            EditorUtility.DisplayDialog(
+                "TabGroup & DockPanel Selesai!",
+                "DockPanel (S-09 / S-11) sudah ditata ulang mengikuti Figma tanpa overlap:\n" +
+                "• Header 'WARUNG DERMAGA' (oranye)\n" +
+                "• Kolom Kiri: TabGroup 2 tab ('UPGRADE ALAT' & 'UMPAN & PERLENGKAPAN') dengan VerticalLayoutGroup\n" +
+                "• Kolom Kanan: Sidebar Jual & Berlayar (InfoBox, SellButton, SailButton)\n\n" +
+                "Tekan Ctrl+S untuk menyimpan scene, lalu coba Play → klik Ke Dermaga untuk review!",
+                "Siap!");
+        }
+
+        private static Transform FindDeepChild(Transform parent, string name)
+        {
+            foreach (Transform child in parent)
+            {
+                if (child.name == name) return child;
+                Transform found = FindDeepChild(child, name);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        private static void ReparentKeepSafe(Transform child, Transform newParent)
+        {
+            if (child == null || newParent == null || child.parent == newParent) return;
+            Undo.SetTransformParent(child, newParent, "Reparent " + child.name);
+        }
+
+        private static GameObject CreateTopStretchBar(string name, Transform parent, float height, float topOffset, Color color, Sprite sprite)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            Undo.RegisterCreatedObjectUndo(go, "Create " + name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -topOffset);
+            rt.sizeDelta = new Vector2(0f, height);
+            Image img = go.GetComponent<Image>();
+            img.color = color;
+            if (sprite != null)
+            {
+                img.sprite = sprite;
+                img.type = Image.Type.Sliced;
+            }
+            return go;
+        }
+
+        private static Button CreateTabButton(string name, Transform parent, string label, Font font, int fontSize, Sprite uiSprite)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            Undo.RegisterCreatedObjectUndo(go, "Create " + name);
+            go.transform.SetParent(parent, false);
+
+            Image img = go.GetComponent<Image>();
+            img.sprite = uiSprite;
+            img.type = Image.Type.Sliced;
+            img.color = ColCreamDark;
+            EnsureOutlineAndShadow(go, ColBrown, 3f, 4f);
+
+            Button btn = go.GetComponent<Button>();
+            btn.targetGraphic = img;
+
+            Text txt = CreateStretchText("Text", go.transform, label, font, fontSize, ColBrown, TextAnchor.MiddleCenter);
+            txt.raycastTarget = false;
+            return btn;
+        }
+
+        private static GameObject CreateShopTabContent(string name, Transform parent)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup));
+            Undo.RegisterCreatedObjectUndo(go, "Create " + name);
+            go.transform.SetParent(parent, false);
+
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(0f, 0f);
+            rt.offsetMax = new Vector2(0f, -72f); // tepat di bawah TabBar (56px + 16px gap)
+
+            VerticalLayoutGroup vlg = go.GetComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(4, 4, 8, 8);
+            vlg.spacing = 16f;
+            vlg.childAlignment = TextAnchor.UpperCenter;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            return go;
+        }
+
+        private static void StyleShopRow(Transform row, string midTextName, Font fontDisplay, Font fontBody, Sprite uiSprite)
+        {
+            RectTransform rt = (RectTransform)row;
+            Undo.RecordObject(rt, "Layout " + row.name);
+            rt.sizeDelta = new Vector2(0f, 98f);
+
+            LayoutElement le = row.GetComponent<LayoutElement>();
+            if (le == null) le = Undo.AddComponent<LayoutElement>(row.gameObject);
+            le.preferredHeight = 98f;
+            le.minHeight = 98f;
+
+            Image bg = row.GetComponent<Image>();
+            if (bg != null)
+            {
+                Undo.RecordObject(bg, "Style " + row.name);
+                bg.sprite = uiSprite;
+                bg.type = Image.Type.Sliced;
+                bg.color = ColCream;
+            }
+            EnsureOutlineAndShadow(row.gameObject, ColBrown, 3f, 4f);
+
+            // Kolom 1: NameText [0% .. 42%]
+            Transform nameTf = row.Find("NameText");
+            if (nameTf != null)
+            {
+                RectTransform nrt = (RectTransform)nameTf;
+                Undo.RecordObject(nrt, "Layout NameText");
+                nrt.anchorMin = new Vector2(0f, 0f);
+                nrt.anchorMax = new Vector2(0.42f, 1f);
+                nrt.offsetMin = new Vector2(24f, 8f);
+                nrt.offsetMax = new Vector2(-8f, -8f);
+                Text t = nameTf.GetComponent<Text>();
+                if (t != null)
+                {
+                    Undo.RecordObject(t, "Style NameText");
+                    t.font = fontDisplay;
+                    t.fontSize = 22;
+                    t.color = ColNavy;
+                    t.alignment = TextAnchor.MiddleLeft;
+                }
+            }
+
+            // Kolom 2: LevelText / OwnedText [42% .. 68%]
+            Transform midTf = row.Find(midTextName);
+            if (midTf != null)
+            {
+                RectTransform mrt = (RectTransform)midTf;
+                Undo.RecordObject(mrt, "Layout " + midTextName);
+                mrt.anchorMin = new Vector2(0.42f, 0f);
+                mrt.anchorMax = new Vector2(0.68f, 1f);
+                mrt.offsetMin = new Vector2(8f, 8f);
+                mrt.offsetMax = new Vector2(-8f, -8f);
+                Text t = midTf.GetComponent<Text>();
+                if (t != null)
+                {
+                    Undo.RecordObject(t, "Style " + midTextName);
+                    t.font = fontBody;
+                    t.fontSize = 22;
+                    t.color = ColBrown;
+                    t.alignment = TextAnchor.MiddleCenter;
+                }
+            }
+
+            // Kolom 3: BuyButton [70% .. 98%]
+            Transform buyTf = row.Find("BuyButton");
+            if (buyTf != null)
+            {
+                RectTransform brt = (RectTransform)buyTf;
+                Undo.RecordObject(brt, "Layout BuyButton");
+                brt.anchorMin = new Vector2(0.70f, 0.5f);
+                brt.anchorMax = new Vector2(0.98f, 0.5f);
+                brt.pivot = new Vector2(0.5f, 0.5f);
+                brt.anchoredPosition = Vector2.zero;
+                brt.sizeDelta = new Vector2(0f, 64f);
+                brt.offsetMin = new Vector2(0f, -32f);
+                brt.offsetMax = new Vector2(0f, 32f);
+                StyleExistingButton(buyTf.gameObject, ColOrange, ColCream, fontDisplay, 20, uiSprite);
+            }
+        }
+
+        private static void StyleExistingButton(GameObject go, Color bgColor, Color textColor, Font font, int fontSize, Sprite uiSprite)
+        {
+            Image img = go.GetComponent<Image>();
+            if (img != null)
+            {
+                Undo.RecordObject(img, "Style Button " + go.name);
+                img.sprite = uiSprite;
+                img.type = Image.Type.Sliced;
+                img.color = bgColor;
+            }
+            EnsureOutlineAndShadow(go, ColBrown, 2f, 3f);
+
+            Text txt = go.GetComponentInChildren<Text>(true);
+            if (txt != null)
+            {
+                Undo.RecordObject(txt, "Style Button Text");
+                txt.font = font;
+                txt.fontSize = fontSize;
+                txt.color = textColor;
+                txt.alignment = TextAnchor.MiddleCenter;
+            }
+        }
+
+        private static void EnsureOutlineAndShadow(GameObject go, Color color, float outlinePx, float shadowPx)
+        {
+            if (outlinePx > 0f)
+            {
+                Outline outline = go.GetComponent<Outline>();
+                if (outline == null) outline = Undo.AddComponent<Outline>(go);
+                outline.effectColor = color;
+                outline.effectDistance = new Vector2(outlinePx, -outlinePx);
+            }
+
+            if (shadowPx > 0f)
+            {
+                Shadow shadow = go.GetComponent<Shadow>();
+                if (shadow == null) shadow = Undo.AddComponent<Shadow>(go);
+                shadow.effectColor = new Color(color.r, color.g, color.b, 0.9f);
+                shadow.effectDistance = new Vector2(shadowPx, -shadowPx);
+            }
+        }
+
+        // =====================================================================
         // BUILDERS
         // =====================================================================
 

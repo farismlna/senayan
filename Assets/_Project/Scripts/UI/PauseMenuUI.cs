@@ -38,7 +38,7 @@ public class PauseMenuUI : MonoBehaviour
 
     private void Awake()
     {
-        hudPauseButton.onClick.AddListener(pauseMenu.Pause);
+        if (hudPauseButton != null) hudPauseButton.onClick.AddListener(pauseMenu.Pause);
         resumeButton.onClick.AddListener(pauseMenu.Resume);
         controlsButton.onClick.AddListener(() => ShowSub(controlsPanel));
         settingsButton.onClick.AddListener(OpenSettings);
@@ -69,8 +69,8 @@ public class PauseMenuUI : MonoBehaviour
 
     private void Update()
     {
-        // Tombol pause di HUD redup kalau sedang tidak bisa pause (misal Box Es terbuka).
-        hudPauseButton.interactable = pauseMenu.CanPause;
+        // Tombol pause di HUD redup kalau sedang tidak bisa pause (opsional, boleh kosong jika pakai Esc/P saja).
+        if (hudPauseButton != null) hudPauseButton.interactable = pauseMenu.CanPause;
     }
 
     private void HandlePauseChanged(bool paused)

@@ -1,8 +1,8 @@
 using DG.Tweening;
 using UnityEngine;
 
-// Label "Baru!" yang membal muncul saat pertama kali mendapat suatu jenis ikan, lalu hilang sendiri.
-// Pasang di objek label itu sendiri (misal di dalam CatchPopup).
+// Label "Baru!" yang membal muncul saat pertama kali mendapat suatu jenis ikan, lalu hilang bersamaan dengan reveal.
+// Pasang di objek label itu sendiri (di dalam CatchPopup).
 // PENTING: biarkan objeknya AKTIF di scene. Script ini yang menyembunyikannya saat game mulai.
 // Hanya MENDENGAR CatchLog.
 public class NewBadgeUI : MonoBehaviour
@@ -11,8 +11,12 @@ public class NewBadgeUI : MonoBehaviour
     [SerializeField] private CatchLog catchLog;
 
     [Header("Tampilan")]
-    [Tooltip("Lama label tampil (detik). Samakan kira-kira dengan lama popup tangkapan")]
-    [SerializeField] private float showDuration = 2.5f;
+    [Tooltip("Jeda sebelum muncul agar selaras dengan reveal saat ikan masuk kapal")]
+    [SerializeField] private float revealDelay = 1.3f;
+    [Tooltip("Lama label tampil (detik). Samakan dengan showTime CatchPopupUI")]
+    [SerializeField] private float showDuration = 2.2f;
+
+    private Sequence badgeSeq;
 
     private void Awake()
     {
@@ -23,6 +27,7 @@ public class NewBadgeUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        badgeSeq?.Kill();
         if (catchLog != null) catchLog.OnFishLogged -= HandleLogged;
     }
 
@@ -35,15 +40,17 @@ public class NewBadgeUI : MonoBehaviour
     {
         if (!isNew) return;
 
+        badgeSeq?.Kill();
         gameObject.SetActive(true);
         transform.DOKill();
         transform.localScale = Vector3.zero;
         transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
-        DOTween.Sequence()
-            .Append(transform.DOScale(1f, 0.3f).SetEase(Ease.OutBack))
-            .Join(transform.DOLocalRotate(Vector3.zero, 0.3f).SetEase(Ease.OutBack))
-            .AppendInterval(showDuration)
-            .Append(transform.DOScale(0f, 0.2f).SetEase(Ease.InBack))
+
+        badgeSeq = DOTween.Sequence()
+            .AppendInterval(Mathf.Max(0f, revealDelay))
+            .Append(transform.DOScale(1f, 0.28f).SetEase(Ease.OutBack))
+            .Join(transform.DOLocalRotate(Vector3.zero, 0.28f).SetEase(Ease.OutBack))
+            .AppendInterval(showDuration + 0.35f) // tunggu sampai CanvasGroup induk selesai fadeout bersamaan
             .OnComplete(() => gameObject.SetActive(false))
             .SetTarget(transform)
             .SetLink(gameObject);
