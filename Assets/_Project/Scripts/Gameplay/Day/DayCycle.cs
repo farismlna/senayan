@@ -35,6 +35,8 @@ public class DayCycle : MonoBehaviour
     public bool ShowsTitle => showTitle;
     public Phase Current { get; private set; }
     public float TimeLeft { get; private set; }
+    // Dinyalakan tutorial: waktu menuju magrib berhenti sementara.
+    public bool TimePaused { get; set; }
     public float DayProgress01 => 1f - Mathf.Clamp01(TimeLeft / dayDuration); // 0 pagi, 1 magrib
     public int Minimum => debt.GetMinimum(Day);
     public bool CanPayMinimum => wallet.Money >= Minimum;
@@ -98,7 +100,7 @@ public class DayCycle : MonoBehaviour
         switch (Current)
         {
             case Phase.Playing:
-                TimeLeft -= Time.deltaTime;
+                if (!TimePaused) TimeLeft -= Time.deltaTime;
                 if (TimeLeft <= 0f)
                 {
                     TimeLeft = 0f;
