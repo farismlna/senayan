@@ -13,10 +13,13 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioSource sfxSource;
 
     [Header("Volume (0 sampai 1)")]
+    [Tooltip("Volume keseluruhan game (dikali ke semua suara)")]
+    [SerializeField, Range(0f, 1f)] private float masterVolume = 1f;
     [SerializeField, Range(0f, 1f)] private float musicVolume = 0.6f;
     [SerializeField, Range(0f, 1f)] private float ambienceVolume = 0.35f;
     [SerializeField, Range(0f, 1f)] private float sfxVolume = 1f;
 
+    public float MasterVolume => masterVolume;
     public float MusicVolume => musicVolume;
     public float SfxVolume => sfxVolume;
 
@@ -25,6 +28,7 @@ public class AudioManager : MonoBehaviour
         Instance = this;
         musicSource.loop = true;
         ambienceSource.loop = true;
+        LoadVolumes();
         ApplyVolumes();
     }
 
@@ -60,12 +64,35 @@ public class AudioManager : MonoBehaviour
 
     public void StopAmbience() => ambienceSource.Stop();
 
-    // Untuk slider volume di menu settings nanti.
+    // Dipanggil slider di menu Pengaturan.
+    public void SetMasterVolume(float value) { masterVolume = Mathf.Clamp01(value); ApplyVolumes(); }
     public void SetMusicVolume(float value) { musicVolume = Mathf.Clamp01(value); ApplyVolumes(); }
     public void SetSfxVolume(float value) { sfxVolume = Mathf.Clamp01(value); ApplyVolumes(); }
 
+    // Simpan volume supaya tetap sama saat game dibuka lagi (PlayerPrefs juga jalan di WebGL).
+    public void SaveVolumes()
+    {
+        PlayerPrefs.SetFloat(MasterKey, masterVolume);
+        PlayerPrefs.SetFloat(MusicKey, musicVolume);
+        PlayerPrefs.SetFloat(SfxKey, sfxVolume);
+        PlayerPrefs.Save();
+    }
+
+    private const string MasterKey = "vol_master";
+    private const string MusicKey = "vol_music";
+    private const string SfxKey = "vol_sfx";
+
+    // Kalau belum pernah disimpan, pakai nilai dari Inspector.
+    private void LoadVolumes()
+    {
+        masterVolume = PlayerPrefs.GetFloat(MasterKey, masterVolume);
+        musicVolume = PlayerPrefs.GetFloat(MusicKey, musicVolume);
+        sfxVolume = PlayerPrefs.GetFloat(SfxKey, sfxVolume);
+    }
+
     private void ApplyVolumes()
     {
+        AudioListener.volume = masterVolume; // volume keseluruhan
         musicSource.volume = musicVolume;
         ambienceSource.volume = ambienceVolume * musicVolume; // ambience ikut slider musik
         sfxSource.volume = sfxVolume;

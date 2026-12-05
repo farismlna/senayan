@@ -63,6 +63,7 @@ public class RhythmFinish : MonoBehaviour
     private void Update()
     {
         if (!IsActive) return;
+        if (PauseMenu.IsPaused) return; // saat pause, input diabaikan
         Clock += Time.deltaTime;
 
         // Not yang sudah lewat lingkaran tanpa ditekan = meleset.

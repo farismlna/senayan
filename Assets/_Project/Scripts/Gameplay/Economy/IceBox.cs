@@ -76,6 +76,7 @@ public class IceBox : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenu.IsPaused) return; // saat pause, input diabaikan
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
 

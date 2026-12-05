@@ -38,6 +38,7 @@ public class BaitBag : MonoBehaviour
 
     private void Update()
     {
+        if (PauseMenu.IsPaused) return; // saat pause, input diabaikan
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
         if (kb.digit1Key.wasPressedThisFrame) Select(BaitType.None);

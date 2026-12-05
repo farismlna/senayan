@@ -95,6 +95,7 @@ public class BiteSystem : MonoBehaviour
         // Input hanya diurus di sini selama pelampung di air dan minigame tidak berjalan.
         if (cast.State != CastController.CastState.Waiting) return;
         if (minigame.IsActive) return;
+        if (PauseMenu.IsPaused) return; // saat pause, input diabaikan
 
         Keyboard kb = Keyboard.current;
         if (kb == null || !kb.spaceKey.wasPressedThisFrame) return;
