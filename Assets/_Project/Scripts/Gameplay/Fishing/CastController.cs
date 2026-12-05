@@ -60,6 +60,8 @@ public class CastController : MonoBehaviour
     public float SeaDepthMeters => seaDepthMeters;
     // Dimatikan saat berlayar atau di dermaga, supaya tidak bisa melempar.
     public bool CanCast { get; set; } = true;
+    // Dinyalakan saat menu (box es) terbuka, supaya Spasi tidak ikut melempar.
+    public bool BlockedByMenu { get; set; }
 
     // Event untuk sistem berikutnya (gigitan ikan, SFX, UI).
     public event Action<float> OnBobberLanded;  // kirim kedalaman 0..1
@@ -75,7 +77,7 @@ public class CastController : MonoBehaviour
         switch (State)
         {
             case CastState.Idle:
-                if (CanCast && kb.spaceKey.wasPressedThisFrame) StartCharging();
+                if (CanCast && !BlockedByMenu && kb.spaceKey.wasPressedThisFrame) StartCharging();
                 break;
 
             case CastState.Charging:

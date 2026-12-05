@@ -33,8 +33,13 @@ public class FishData : ScriptableObject
     [Tooltip("Harga dasar (Rupiah). Ikan: harga jual x0,5 sampai x2 tergantung berat. Sampah: harga tetap.")]
     public int basePrice = 4000;
 
-    // Berapa slot box es yang dipakai. Sementara: sampah 1, ikan = tier-nya (tier 4 = 4 slot).
-    public int BoxSlots => isJunk ? 1 : tier;
+    // Ukuran ikan di grid box es (lebar x tinggi kotak) per tier. Elemen 0 = tier 1. Sampah selalu 1x1.
+    private static readonly Vector2Int[] boxShapePerTier =
+    {
+        new Vector2Int(2, 1), new Vector2Int(3, 1), new Vector2Int(2, 2), new Vector2Int(3, 2)
+    };
+
+    public Vector2Int BoxShape => isJunk ? Vector2Int.one : boxShapePerTier[Mathf.Clamp(tier - 1, 0, boxShapePerTier.Length - 1)];
 
     // Apakah ikan ini bisa menyambar di kedalaman tersebut?
     public bool CanBiteAt(float depth)
