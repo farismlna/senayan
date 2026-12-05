@@ -33,6 +33,9 @@ public class FishData : ScriptableObject
     [Tooltip("Harga dasar (Rupiah). Ikan: harga jual x0,5 sampai x2 tergantung berat. Sampah: harga tetap.")]
     public int basePrice = 4000;
 
+    // Berapa slot box es yang dipakai. Sementara: sampah 1, ikan = tier-nya (tier 4 = 4 slot).
+    public int BoxSlots => isJunk ? 1 : tier;
+
     // Apakah ikan ini bisa menyambar di kedalaman tersebut?
     public bool CanBiteAt(float depth)
     {

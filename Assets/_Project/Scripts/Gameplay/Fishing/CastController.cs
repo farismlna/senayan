@@ -51,6 +51,8 @@ public class CastController : MonoBehaviour
     public float Power { get; private set; }         // 0 sampai 1, posisi power bar
     public float CurrentDepth { get; private set; }  // 0 sampai 1, kedalaman pelampung sekarang
     public float MaxDepth => maxDepthPerLevel[Mathf.Clamp(joranLevel - 1, 0, maxDepthPerLevel.Length - 1)];
+    // Dimatikan saat berlayar atau di dermaga, supaya tidak bisa melempar.
+    public bool CanCast { get; set; } = true;
 
     // Event untuk sistem berikutnya (gigitan ikan, SFX, UI).
     public event Action<float> OnBobberLanded;  // kirim kedalaman 0..1
@@ -66,7 +68,7 @@ public class CastController : MonoBehaviour
         switch (State)
         {
             case CastState.Idle:
-                if (kb.spaceKey.wasPressedThisFrame) StartCharging();
+                if (CanCast && kb.spaceKey.wasPressedThisFrame) StartCharging();
                 break;
 
             case CastState.Charging:

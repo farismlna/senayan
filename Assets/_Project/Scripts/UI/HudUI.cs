@@ -1,0 +1,106 @@
+using DG.Tweening;
+using UnityEngine;
+using UnityEngine.UI;
+
+// HUD saat memancing: jumlah uang, isi box es, dan tombol "ke dermaga".
+// Hanya MEMBACA dan MENDENGAR Wallet, IceBox, dan LocationController.
+public class HudUI : MonoBehaviour
+{
+    [Header("Sumber Data")]
+    [SerializeField] private Wallet wallet;
+    [SerializeField] private IceBox iceBox;
+    [SerializeField] private LocationController location;
+
+    [Header("Tampilan")]
+    [SerializeField] private Text moneyText;
+    [SerializeField] private Text boxText;
+    [Tooltip("Tombol untuk berlayar ke dermaga")]
+    [SerializeField] private Button goDockButton;
+
+    [Header("Efek")]
+    [Tooltip("Lama angka uang berhitung naik (detik)")]
+    [SerializeField] private float moneyCountDuration = 0.6f;
+    [Tooltip("Warna teks box es saat ikan ditolak karena penuh")]
+    [SerializeField] private Color boxFullColor = new Color(0.9f, 0.2f, 0.15f, 1f);
+
+    private int shownMoney;      // angka uang yang sedang tampil (bisa tertinggal saat animasi)
+    private Tween moneyTween;
+    private Color boxNormalColor;
+
+    private void Awake()
+    {
+        boxNormalColor = boxText.color;
+    }
+
+    private void OnEnable()
+    {
+        wallet.OnMoneyChanged += HandleMoneyChanged;
+        iceBox.OnChanged += HandleBoxChanged;
+        iceBox.OnFishRejected += HandleFishRejected;
+        goDockButton.onClick.AddListener(location.GoToDock);
+    }
+
+    private void OnDisable()
+    {
+        wallet.OnMoneyChanged -= HandleMoneyChanged;
+        iceBox.OnChanged -= HandleBoxChanged;
+        iceBox.OnFishRejected -= HandleFishRejected;
+        goDockButton.onClick.RemoveListener(location.GoToDock);
+    }
+
+    private void Start()
+    {
+        // Isi awal tanpa animasi.
+        shownMoney = wallet.Money;
+        moneyText.text = MoneyFormat.ToRupiah(shownMoney);
+        boxText.text = BoxString();
+    }
+
+    private void Update()
+    {
+        // Tombol hanya tampil di laut, dan hanya bisa diklik saat kail tidak di air.
+        goDockButton.gameObject.SetActive(location.Current == LocationController.Place.Sea);
+        goDockButton.interactable = location.CanGoToDock;
+    }
+
+    private void HandleMoneyChanged(int newMoney)
+    {
+        // Angka uang "berhitung" dari nilai lama ke nilai baru.
+        moneyTween?.Kill();
+        moneyTween = DOTween.To(() => shownMoney, x =>
+            {
+                shownMoney = x;
+                moneyText.text = MoneyFormat.ToRupiah(x);
+            }, newMoney, moneyCountDuration)
+            .SetEase(Ease.OutQuad)
+            .SetLink(gameObject);
+
+        Pop(moneyText.transform);
+    }
+
+    private void HandleBoxChanged()
+    {
+        boxText.text = BoxString();
+        Pop(boxText.transform);
+    }
+
+    private void HandleFishRejected(CaughtFish fish)
+    {
+        // Box es penuh: teks box berkedip merah lalu kembali.
+        boxText.DOKill();
+        boxText.color = boxFullColor;
+        boxText.DOColor(boxNormalColor, 0.8f).SetLink(gameObject);
+        Pop(boxText.transform);
+    }
+
+    private string BoxString()
+    {
+        return $"{iceBox.UsedSlots}/{iceBox.Capacity}";
+    }
+
+    private void Pop(Transform target)
+    {
+        target.DOKill(true);
+        target.DOPunchScale(Vector3.one * 0.2f, 0.25f, 6).SetLink(target.gameObject);
+    }
+}
