@@ -1,7 +1,8 @@
 **GAME DESIGN DOCUMENT — SENAYAN (Setoran Nelayan)**
 
-> Tanda **⚠️ BELUM JELAS (Kn)** berarti bagian itu masih menunggu keputusan tim. Rekomendasi sementara ditulis di sebelahnya, dan daftar lengkapnya ada di bagian paling bawah.
-> Tanda *(sementara)* berarti angkanya masih perkiraan dan akan disimulasikan ulang setelah semua K dijawab. Semua angka nanti disimpan di ScriptableObject supaya gampang disetel ulang.
+> Diperbarui Sab 5 Des 2026 siang, mengikuti build terbaru dan keputusan Figma: tampak samping, minigame "Ikuti Ikan" + tegangan senar + fase rhythm, box es grid, dan hari 4 menit.
+> Tanda **⚠️ BELUM JELAS (Kn)** berarti bagian itu masih menunggu keputusan tim. Daftar lengkapnya ada di bagian paling bawah.
+> Tanda *(sementara)* berarti angkanya masih bisa disetel ulang dari hasil playtest. Semua angka bisa diubah di Inspector Unity (komponen di scene `Main` atau aset FishData).
 
 **Content**
 
@@ -12,33 +13,34 @@
   Game mancing 2D single-player. Seorang nelayan harus melunasi utang Rp300.000 ke Juragan dalam 3 hari. Kadang cara terbaik mendapat ikan besar justru dengan **sengaja kalah** saat menarik ikan kecil.
 
 - **Unique Selling Point (USP)**
-  1. **Umpan Hidup / buff bintang** ⚠️ BELUM JELAS (K1): kalau pemain kalah saat menarik ikan kecil, ikan itu "terluka" ⭐ dan tetap tersangkut di kail sebagai umpan. Ikan yang lebih besar lalu datang menyambarnya. Kekalahan jadi jalan untuk menang.
+  1. **Umpan Hidup** (inti tema): kalau ikan kecil lepas saat ditarik, ikan itu "terluka" dan tetap tersangkut di kail sebagai umpan. Ikan satu tier lebih besar lalu datang menyambarnya, lebih cepat dari biasanya. Kekalahan jadi jalan untuk menang.
   2. Pilihan tiap magrib: **setor ke Juragan atau simpan uang untuk upgrade**.
-  3. **Box es berbentuk grid** (seperti inventory Resident Evil). Ikan besar memakan banyak tempat, jadi pemain harus menyusun isi box dengan cermat.
+  3. **Box es berbentuk grid** (seperti inventory Resident Evil). Ikan besar memakan banyak kotak, jadi pemain harus menyusun, memutar, atau membuang isi box.
 
 - **Synopsis**
   Premis: nelayan kecil berutang ke Juragan dan punya waktu 3 hari untuk melunasinya dari hasil melaut. Cerita, dialog, dan semua teks dalam game **ditulis oleh tim** (aturan jam melarang naskah buatan AI).
 
 - **Core Loop**
-  1. Pilih umpan (atau tanpa umpan), lalu lempar kail. Power bar menentukan kedalaman, dibatasi level Joran.
-  2. Tunggu pelampung bergerak. Belum tentu ada ikan yang menyambar.
-  3. Tarik ikan lewat minigame tekan tombol + bar.
-  4. Kalau menang, ikan masuk box es. Kalau kalah, ikan lepas, atau memicu Umpan Hidup ⚠️ (K1).
-  5. Kembali ke dermaga untuk menjual ikan dan membeli upgrade, umpan, atau set pancing.
-  6. Saat magrib, setor ke Juragan atau simpan uang untuk upgrade. Lanjut ke hari berikutnya.
+  1. Pilih umpan (tanpa umpan / merah / kuning), lalu tahan dan lepas Spasi untuk melempar. Makin besar power, makin jauh dan dalam kail jatuh, dibatasi level Joran.
+  2. Tunggu pelampung. Belum tentu ada ikan yang menyambar. Saat pelampung tenggelam, tekan Spasi tepat waktu untuk mengait.
+  3. Tarik ikan lewat minigame **"Ikuti Ikan"**: tahan Spasi supaya kotak tangkap naik, lepas supaya turun, dan jaga ikan tetap di dalam kotak sampai bar penuh.
+  4. Bar penuh → tulisan **"AMBIL!"** → fase **rhythm**: tekan Spasi tepat saat not masuk lingkaran. Berhasil = ikan masuk box es. Gagal = kembali ke fase Ikuti Ikan.
+  5. Kalau bar habis, ikan lepas. Kalau ikan itu bukan tier tertinggi, ikan jadi **Umpan Hidup**. Kalau tegangan senar penuh, senar putus dan stok set pancing berkurang.
+  6. Kembali ke dermaga untuk menjual ikan dan membeli upgrade, umpan, atau set pancing.
+  7. Saat magrib, setor ke Juragan atau simpan uang untuk upgrade. Lanjut ke hari berikutnya.
 
 - **Game Objective**
   Melunasi utang **Rp300.000** sebelum magrib hari ke-3. Kalau utang sudah lunas lebih cepat, pemain langsung menang.
 
 - **Game Rules**
-  1. Ada 3 hari, masing-masing sekitar 2,5 menit *(sementara)*. Uang, upgrade, dan stok terbawa ke hari berikutnya.
-  2. Melempar **tanpa umpan** bisa menghasilkan sampah. Melempar **dengan umpan** tidak akan menghasilkan sampah.
-  3. Sampah langsung dibuang ⚠️ BELUM JELAS (K2). Rekomendasi: dibuang otomatis, tidak masuk box es, pemain dapat uang kecil (misalnya Rp500).
-  4. Senar bisa putus dan memakai stok. Kalau stok habis, hari langsung berakhir dan stok kembali penuh di hari berikutnya ⚠️ BELUM JELAS (K4): apa yang membuat senar putus, dan apakah stok senar dan kail digabung.
-  5. Ikan hanya bisa dijual dan toko hanya bisa dipakai di dermaga.
-  6. Setoran: pemain bebas memilih setor atau upgrade, asalkan target tercapai dalam 3 hari ⚠️ BELUM JELAS (K7). Rekomendasi: tambah cicilan minimum (30rb di hari ke-1, 50rb di hari ke-2) dan bunga 20% per malam supaya pilihannya benar-benar perlu ditimbang.
-  7. Kalau gagal membayar minimum atau belum lunas di hari ke-3: tombol **"Ulangi hari ini"**, dan kondisi kembali seperti awal hari itu *(rekomendasi)*.
-  8. Magrib saat pemain masih di laut: otomatis pulang dan isi box es tetap terjual. Ikan yang sedang ditarik dianggap lepas *(rekomendasi)*.
+  1. Ada 3 hari, masing-masing **4 menit** *(sementara)*. Uang, upgrade, dan umpan terbawa ke hari berikutnya. Stok set pancing kembali penuh tiap pagi.
+  2. Melempar **tanpa umpan** bisa menghasilkan sampah (peluang 20%). Melempar **dengan umpan** tidak akan menghasilkan sampah.
+  3. Sampah saat ini **masuk box es** (1 kotak) dan dijual Rp500 ⚠️ BELUM JELAS (K2): tetap begini, atau dibuang otomatis?
+  4. Senar putus kalau **tegangan senar penuh** (ikan terlalu lama di luar kotak tangkap). Senar dan kail digabung jadi satu stok **"Set pancing"** (3 per hari). Kalau stok habis, hari langsung berakhir.
+  5. Ikan hanya bisa dijual dan toko hanya bisa dipakai di dermaga. Pergi ke dermaga bisa kapan saja (perjalanan 8 detik).
+  6. Setoran tiap magrib: **cicilan minimum** Rp30.000 (hari 1) dan Rp50.000 (hari 2), hari 3 harus lunas. Sisa utang kena **bunga 20% per malam**.
+  7. Kalau gagal membayar minimum atau belum lunas di hari ke-3: layar **Gagal** dengan tombol **"Ulangi hari ini"** (kondisi kembali seperti awal hari itu) atau **"Main lagi"**.
+  8. Magrib saat pemain masih di laut: kail otomatis digulung, pemain pulang, dan isi box es otomatis terjual sebelum setoran.
 
 - **Game Structure**
   Layar judul ("Klik untuk mulai", diperlukan supaya audio WebGL jalan) → Hari 1 dengan tutorial tur → [Mancing di Zona Pantai / Zona Laut ↔ Dermaga & Toko] → Magrib: layar setoran → Hari 2 → Hari 3 → Ending **Lunas** atau **Gagal**.
@@ -48,78 +50,96 @@
   - **Game Control**
     | Aksi | Input |
     |---|---|
-    | Melempar (power bar) | Tahan lalu lepas **Spasi** *(sementara)* |
-    | Menarik ikan | Tekan tombol yang muncul di layar: **R, W, T, D, Spasi**. Tombol benar → bar naik, salah atau terlambat → bar turun |
-    | Mengarahkan ikan ke nelayan | Panah kiri/kanan atau Spasi ⚠️ BELUM JELAS (K3). Rekomendasi: masuk Wishlist, prototipe cukup minigame tombol saja |
-    | Box es | Mouse: drag untuk memindah, **R** untuk memutar, tombol "Rapikan otomatis" |
+    | Pilih umpan | **1** tanpa umpan, **2** merah, **3** kuning, atau klik tombol umpan di HUD |
+    | Melempar | Tahan **Spasi** (power naik-turun), lepas untuk melempar |
+    | Mengait ikan | Tekan **Spasi** saat pelampung tenggelam. Menekan sebelum ada sambaran = kail digulung kembali |
+    | Menarik ikan (Ikuti Ikan) | **Tahan Spasi** = kotak tangkap naik, lepas = turun |
+    | Fase rhythm | Tekan **Spasi** saat not masuk lingkaran. Boleh meleset 1 not |
+    | Box es | **I** atau tombol "Box Es" untuk membuka, **Esc** untuk menutup. Klik kiri = ambil/taruh ikan, **Q** atau klik kanan = putar. Tombol Atur Otomatis, Buang, Tutup |
     | Menu, toko, pindah zona, setoran | Klik mouse |
     Input hanya memakai Input System (bukan `Input.GetKey` lama).
 
   - **Game Camera**
-    2D, kamera diam. Nelayan dilihat **dari belakang**. Pindah zona cukup dengan mengganti background. Acuan layar 1920×1080, ukuran embed itch 960×540.
+    2D, kamera diam. **Tampak samping**: nelayan di kiri menghadap ke kanan, laut di kanan. Makin jauh ke kanan kail jatuh, makin dalam. Pindah zona cukup dengan mengganti background. Acuan layar 1920×1080, ukuran embed itch 960×540.
 
   - **HUD**
-    Uang, sisa utang, hari dan jam (menuju magrib), stok set pancing, umpan yang sedang dipakai, indikator kedalaman, tombol box es, dan tombol ke dermaga atau pindah zona.
+    Uang, isi box es + tombol Box Es, sisa utang, hari dan waktu menuju magrib, stok set pancing, umpan yang dipilih, tombol ke dermaga dan pindah zona.
+    - **Panel kedalaman** (kanan) saat melempar dan menunggu: pengukur 0–25 m, area jangkauan Joran, dan penanda kedalaman kail. Statusnya LEMPAR / MENUNGGU / DISAMBAR! / UMPAN HIDUP.
+    - **Popup hasil** (atas tengah): dapat ikan (nama, berat, harga), sampah, ikan lepas, jadi Umpan Hidup, senar putus, terlambat mengait.
+    - Saat ada Umpan Hidup, **pelampung berubah kuning**.
+    - Layout akhir mengikuti Figma tim (Mid-Fi). Sebagian masih menunggu akses editor Figma.
 
   - **Tutorial**
-    Tur yang dipandu di hari ke-1: layar digelapkan dan satu bagian disorot, pemain langsung mencoba tiap langkah. Tanpa layar teks panjang. Teksnya ditulis tim.
+    Tur yang dipandu di hari ke-1: layar digelapkan dan satu bagian disorot, pemain langsung mencoba tiap langkah. Tanpa layar teks panjang. Teksnya ditulis tim (sudah ada di Figma). **Belum dikerjakan.**
 
 - **Player**
 
   - **Player Character**
-    Nelayan, dilihat dari belakang. Ekspresi ditunjukkan dengan overlay garis-garis ala komik: merah untuk tegang atau marah, biru untuk sedih, dan seterusnya.
+    Nelayan dilihat **dari samping**, menghadap kanan. Gambar dipecah jadi 4 PNG supaya bisa digerakkan lewat kode: badan (tanpa dua tangan depan), joran, tangan penggenggam joran, dan tangan penggulung (diputar naik-turun saat menarik ikan). Overlay ekspresi ala komik masuk Wishlist.
 
   - **Player Metrics** *(sementara)*
     | Metrik | Nilai |
     |---|---|
-    | Lama 1 hari | 150 detik |
-    | Waktu tunggu ikan menyambar | sekitar 5 detik (lebih cepat kalau lemparan bagus) |
+    | Lama 1 hari | 240 detik (4 menit) |
+    | Waktu tunggu ikan menyambar | 2–6 detik, peluang sambar 80% tiap putaran |
+    | Waktu tunggu dengan Umpan Hidup | 1–2,5 detik, pasti disambar |
+    | Batas waktu mengait | 0,8 detik |
     | Perjalanan dermaga ↔ laut | 8 detik |
-    | Menjual ikan | 2 detik |
+    | Pindah zona | 5 detik |
+    | Jeda "AMBIL!" sebelum rhythm | 0,8 detik |
+    | Not rhythm | 3 + tier ikan (4–7 not), boleh meleset 1 |
 
   - **Player States**
-    Diam → Melempar (power bar) → Menunggu (pelampung) → Menarik (minigame) → Dapat ikan / Ikan lepas / Senar putus → Diam. State lainnya: Di dermaga (toko), Berlayar, Magrib (layar setoran).
+    Diam → Melempar → Menunggu (pelampung) → Menarik (Ikuti Ikan → AMBIL! → rhythm) → Dapat ikan / Ikan lepas / Umpan Hidup / Senar putus → Diam. State lainnya: Box es terbuka, Di dermaga (toko), Berlayar, Magrib (layar setoran).
 
   - **Player Equipment (Alat Pancing)**
-    | Alat | Fungsi | Upgrade |
+    | Alat | Fungsi | Level 1 / 2 / 3 | Harga upgrade |
+    |---|---|---|---|
+    | **Joran** | Seberapa dalam kail bisa dilempar | 10 m / 20 m / 25 m | 25.000 / 80.000 |
+    | **Kail** | Ukuran kotak tangkap di minigame | kecil / sedang / besar | 20.000 / 60.000 |
+    | **Senar** | Seberapa cepat tegangan naik saat ikan di luar kotak | cepat / sedang / lambat | 15.000 / 45.000 |
+    | **Box es** | Ukuran grid | 4×3 / 5×4 / 6×4 kotak | 20.000 / 60.000 |
+    Barang habis pakai:
+    | Barang | Fungsi | Harga |
     |---|---|---|
-    | **Joran** | Seberapa dalam kail bisa dilempar. Makin dalam, makin tinggi tier ikannya ⚠️ (K6) | Ya |
-    | **Kail** | Mempermudah menangkap ikan, misalnya bar naik lebih banyak per tombol benar atau waktu tekan lebih longgar | Ya |
-    | **Senar** | Ketahanan. Punya stok, berkurang kalau putus ⚠️ (K4) | Ya |
-    | **Box es** | Inventory grid, ukurannya bisa di-upgrade | Ya |
-    | **Umpan** | Habis dipakai sekali lempar, dibedakan dengan warna ⚠️ BELUM JELAS (K5). Rekomendasi: tanpa umpan (gratis, bisa sampah) / merah (tier 1–2) / kuning (tier 2–4) | Dibeli di toko |
-    Harga upgrade dan umpan *(sementara, disimulasikan ulang)*.
+    | Umpan merah | Menarik ikan tier 1–2. Mulai dengan 3 | 2.000 |
+    | Umpan kuning | Menarik ikan tier 2–4 | 6.000 |
+    | Set pancing | +1 stok (maks 3) | 5.000 |
+    | Zona Laut | Membuka Zona Laut (sekali beli) ⚠️ (K9) | 50.000 |
+    Semua harga *(sementara)*.
 
 - **Daftar Ikan & Sampah**
-  Ada 4 ikan per zona, jadi total 8 ikan, plus 2 sampah. Tanpa rarity: **ukuran ditentukan dari berat**. Tiap ikan punya rentang berat. Harga ikut berat, dari ×0,5 sampai ×2 harga dasar (contoh: harga dasar 4.000 → 2.000–8.000). Ikan sedang lebih susah ditarik dari ikan kecil, dan ikan besar lebih susah dari ikan sedang. Nama ikan dan rentang berat masih usulan *(sementara)*.
+  Ada 4 ikan per zona, jadi total 8 ikan, plus 2 sampah. Tanpa rarity: **ukuran ditentukan dari berat**. Harga ikut berat, dari ×0,5 sampai ×2 harga dasar. Ikan tier lebih tinggi bergerak lebih lincah di minigame, bar terisi lebih lambat, dan butuh lebih banyak not rhythm. Tier ikan ditentukan kedalaman (tier 1 dangkal, tier 4 paling dalam).
 
-  | Zona | Tier | Ikan (usulan) | Harga dasar | Rentang harga |
-  |---|---|---|---|---|
-  | Pantai | 1 | Belanak | 4.000 | 2.000–8.000 |
-  | Pantai | 2 | Baronang | 10.000 | 5.000–20.000 |
-  | Pantai | 3 | Kakap Merah | 30.000 | 15.000–60.000 |
-  | Pantai | 4 | Kerapu | 80.000 | 40.000–160.000 |
-  | Laut | 1 | Tongkol | 12.000 | 6.000–24.000 |
-  | Laut | 2 | Cakalang | 35.000 | 17.500–70.000 |
-  | Laut | 3 | Tenggiri | 80.000 | 40.000–160.000 |
-  | Laut | 4 | Tuna Sirip Kuning | 200.000 | 100.000–400.000 |
-  | Sampah | – | Kresek / botol plastik | ⚠️ (K2) | – |
-  | Sampah | – | Sandal | ⚠️ (K2) | – |
+  | Zona | Tier | Ikan | Berat (kg) | Harga dasar | Rentang harga | Ukuran di box es |
+  |---|---|---|---|---|---|---|
+  | Pantai | 1 | Belanak | 0,2–1 | 4.000 | 2.000–8.000 | 2×1 |
+  | Pantai | 2 | Baronang | 0,5–2 | 10.000 | 5.000–20.000 | 3×1 |
+  | Pantai | 3 | Kakap Merah | 1–6 | 30.000 | 15.000–60.000 | 2×2 |
+  | Pantai | 4 | Kerapu | 3–15 | 80.000 | 40.000–160.000 | 3×2 |
+  | Laut | 1 | Tongkol | 1–4 | 12.000 | 6.000–24.000 | 2×1 |
+  | Laut | 2 | Cakalang | 2–8 | 35.000 | 17.500–70.000 | 3×1 |
+  | Laut | 3 | Tenggiri | 4–15 | 80.000 | 40.000–160.000 | 2×2 |
+  | Laut | 4 | Tuna Sirip Kuning | 10–60 | 200.000 | 100.000–400.000 | 3×2 |
+  | Sampah | – | Kresek | – | 500 | 500 | 1×1 |
+  | Sampah | – | Sandal | – | 500 | 500 | 1×1 |
 
-  Ukuran di box es: ikan kecil di awal game tidak membuat box penuh. Ikan bagus di pertengahan game bisa memakan sekitar 50–70% isi box *(tafsiran dari notulen)*.
+  Ikan bisa diputar 90° di box es. Kalau ikan baru tidak muat, ikan itu menunggu di area "Ikan baru" dan box es terbuka sendiri. Pemain bisa menata ulang, Atur Otomatis, atau Buang ikan lain. Menutup box = ikan baru dilepas.
 
 - **NPC**
   - **Juragan**: tempat setor tiap magrib. Muncul di layar setoran dan ending.
 
 - **Level Design**
-  Ada 2 zona: **(a) Pinggir pantai / terumbu karang** dan **(b) Tengah laut** (naik perahu). ⚠️ BELUM JELAS (K6): notulen menyebut "1 zona, gradient dari…" (kalimatnya terpotong). Tafsiran sementara: tiap zona adalah satu layar dengan gradasi kedalaman dari permukaan ke dasar, dan Joran menentukan seberapa dalam pemain bisa melempar.
+  Ada 2 zona: **(a) Pantai** (terbuka dari awal) dan **(b) Laut** (harus dibuka dulu, ikannya lebih mahal). Tiap zona adalah satu layar tampak samping. Kedalaman 0–25 m: makin dalam, makin tinggi tier ikan, dan Joran menentukan seberapa dalam pemain bisa melempar.
 
 - **Art**
-  Gaya biasa dulu dan dibuat sederhana. PNG transparan, PPU 100, acuan layar 1920×1080. Ikan cukup 1 gambar per jenis, ukuran diatur lewat skala. Animasi lewat kode (DOTween), tanpa frame-by-frame.
-  Perkiraan aset (sekitar 20): 8 ikan, 2 sampah, background pantai, background laut, nelayan dari belakang, 3–4 overlay ekspresi, pelampung, umpan (1 sprite diwarnai lewat kode), box es, panel toko/setoran, Juragan, layar judul.
+  Gaya biasa dulu dan dibuat sederhana. PNG transparan, PPU 100, acuan layar 1920×1080. Ikan cukup 1 gambar per jenis (diisi ke field `sprite` di FishData, otomatis tampil di box es dan ikut berputar). Animasi lewat kode (DOTween), tanpa frame-by-frame.
+  Bagian yang dipecah harus diekspor dari satu file kerja dengan skala yang sama, dipotong rapat (±10 px), dan diberi lebihan di sambungan supaya tidak terlihat celah saat diputar.
+  Perkiraan aset: 8 ikan, 2 sampah, background pantai, background laut, nelayan 4 bagian, pelampung (+ tanda bintang untuk Umpan Hidup, opsional), perahu/batu pijakan, panel UI (box es, toko, setoran), Juragan, layar judul.
+  Font: Silkscreen dan Pixelify Sans (OFL, sudah dikredit). File font belum masuk ke proyek.
 
 - **Audio**
-  Musik dan SFX dari sumber CC0 atau royalty-free buatan manusia (bukan AI), wajib dicatat di `Docs/CREDITS.md`. SFX minimal: lempar, cipratan air, pelampung, tombol benar/salah, ikan didapat, senar putus, kasir, magrib.
+  Musik dan SFX dari sumber CC0 atau royalty-free buatan manusia (bukan AI), wajib dicatat di `Docs/CREDITS.md`. SFX minimal: lempar, cipratan air, sambaran, ikan didapat, "AMBIL!", not rhythm kena/meleset, senar putus, kasir, magrib, klik tombol. **Belum ada aset dan kode audio.**
 
 - **Pembagian Role Team**
   1. **Programmer**: semua kode, scene `Main`, build WebGL.
@@ -127,30 +147,36 @@
   3. **Generalist**: audio dan kredit, teks game (tutorial, Juragan, toko), prefab UI, balancing angka, playtest dan QA, halaman itch dan upload.
 
 - **(MVP) Minimum Viable Product**
-  1. Lempar → pelampung → minigame tombol + bar → dapat ikan
-  2. Umpan Hidup / buff bintang (inti tema) ⚠️ (K1)
-  3. 8 ikan dengan berat dan harga, 2 zona
-  4. Jual di dermaga, toko (Joran, Kail, Senar, box es, umpan), stok set pancing
-  5. 3 hari + layar setoran + ending menang/gagal
-  6. Box es grid ⚠️ (K8). Versi cadangan: rapikan otomatis saja, tanpa drag dan putar
-  7. Tutorial tur (versi cadangan: 3 popup singkat)
+  | No | Fitur | Status |
+  |---|---|---|
+  | 1 | Lempar → pelampung → Ikuti Ikan → AMBIL! → rhythm → dapat ikan | ✅ Selesai |
+  | 2 | Umpan Hidup (inti tema) + popup dan pelampung kuning | ✅ Selesai |
+  | 3 | 8 ikan dengan berat dan harga, 2 zona | ✅ Selesai |
+  | 4 | Jual di dermaga, toko (Joran, Kail, Senar, box es, umpan), stok set pancing | ✅ Selesai |
+  | 5 | 3 hari + layar setoran + ending menang/gagal | ✅ Selesai |
+  | 6 | Box es grid dengan pindah, putar, buang, atur otomatis | ✅ Selesai |
+  | 7 | Tutorial tur (versi cadangan: 3 popup singkat) | ⏳ Belum |
+  | 8 | Audio (musik + SFX) | ⏳ Belum |
+  | 9 | UI sesuai Figma (HUD, pause, setoran, toko, Lunas/Gagal, menu, settings) | ⏳ Sebagian, menunggu akses Figma |
+  | 10 | Art final dari artist | ⏳ Masih kotak polos |
 
 - **Wishlist** (dikerjakan hanya kalau sempat sebelum feature freeze Min 12.00)
-  1. Mengarahkan ikan dengan panah kiri/kanan saat menarik (K3)
-  2. Overlay ekspresi nelayan
-  3. Gradasi kedalaman yang lebih detail dan dekorasi zona
+  1. Overlay ekspresi nelayan
+  2. Gradasi kedalaman yang lebih detail dan dekorasi zona
 
 ---
 
-**DAFTAR YANG BELUM JELAS**
+**DAFTAR KEPUTUSAN**
 
-| Kode | Pertanyaan | Rekomendasi sementara |
+| Kode | Pertanyaan | Status |
 |---|---|---|
-| K1 | Di mana unsur "Lose to Win"? Apakah buff bintang = Umpan Hidup dari kekalahan? | Ya: kalah melawan ikan kecil → ikan terluka ⭐ jadi umpan → ikan lebih besar menyambar |
-| K2 | Sampah dijual murah (poin 4) atau langsung dibuang (poin 18)? | Dibuang otomatis dan dapat uang kecil |
-| K3 | Satu minigame (tombol) atau ditambah mengarahkan ikan dengan panah? | Satu minigame dulu, panah masuk Wishlist |
-| K4 | Apa yang membuat senar putus? Kapan kail hilang? Stoknya digabung? | Salah tekan 3 kali → senar putus dan kail hilang. Digabung jadi satu stok "Set pancing" |
-| K5 | Apa fungsi tiap warna umpan? | Tanpa umpan / merah (tier 1–2) / kuning (tier 2–4) |
-| K6 | Zona dan gradasi kedalaman: apakah kedalaman menentukan tier ikan? | Ya, 2 zona masing-masing punya gradasi kedalaman, Joran membuka kedalaman |
-| K7 | Setoran bebas: tambah cicilan minimum dan bunga? | Ya, minimum 30/50rb dan bunga 20% per malam |
-| K8 | Box es grid (scope besar): kapan dikerjakan, dan apa versi cadangannya? | Setelah siklus mancing jalan. Cadangan: rapikan otomatis |
+| K1 | Di mana unsur "Lose to Win"? | ✅ Umpan Hidup: ikan yang lepas (bar habis) jadi umpan untuk ikan satu tier di atasnya. Tidak berlaku kalau senar putus atau ikan sudah tier 4 |
+| K2 | Sampah dijual murah atau langsung dibuang? | ⚠️ Saat ini masuk box es (1×1) dan dijual Rp500. Usul: tetap begini, karena sampah yang memakan tempat memberi pilihan "buang" di box grid |
+| K3 | Satu minigame atau ditambah mengarahkan ikan? | ✅ Diganti minigame "Ikuti Ikan" (kotak tangkap naik-turun dengan Spasi) + fase rhythm |
+| K4 | Apa yang membuat senar putus? Stoknya digabung? | ✅ Tegangan senar penuh. Senar + kail digabung jadi stok "Set pancing" |
+| K5 | Apa fungsi tiap warna umpan? | ✅ Tanpa umpan (bisa sampah) / merah (tier 1–2) / kuning (tier 2–4) |
+| K6 | Apakah kedalaman menentukan tier ikan? | ✅ Ya, 0–25 m, Joran membuka kedalaman |
+| K7 | Setoran bebas: tambah cicilan minimum dan bunga? | ✅ Minimum 30rb/50rb, hari 3 lunas, bunga 20% per malam |
+| K8 | Box es grid: kapan dan versi cadangannya? | ✅ Selesai dengan drag + putar |
+| K9 | Zona Laut dibuka dengan apa? | ⚠️ Saat ini beli sekali Rp50.000 di toko. Figma: terbuka lewat upgrade Joran. Disetujui untuk diubah, belum dikerjakan |
+| K10 | Lama hari | ✅ 4 menit, perlu dicek lewat playtest apakah utang bisa lunas dalam 3 hari |
