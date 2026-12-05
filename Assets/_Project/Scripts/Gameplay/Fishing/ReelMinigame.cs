@@ -5,7 +5,8 @@ using Random = UnityEngine.Random;
 
 // Minigame tarik ikan: muncul satu tombol (R, W, T, D, Spasi), pemain harus menekannya sebelum waktunya habis.
 // Benar -> bar naik. Salah tombol -> bar turun + senar tegang. Terlambat -> bar turun.
-// Bar penuh = ikan didapat. Bar kosong = ikan lepas. Senar terlalu tegang = senar putus.
+// Bar penuh = masuk fase rhythm (RhythmFinish). Rhythm berhasil = ikan didapat, gagal = kembali ke fase bar.
+// Bar kosong = ikan lepas. Senar terlalu tegang = senar putus.
 public class ReelMinigame : MonoBehaviour
 {
     [Header("Tombol yang bisa muncul")]
@@ -35,9 +36,16 @@ public class ReelMinigame : MonoBehaviour
     [Tooltip("Berapa kali salah tombol sampai senar putus, per level Senar")]
     [SerializeField] private int[] maxWrongPerLevel = { 3, 4, 5 };
 
+    [Header("Fase Rhythm")]
+    [Tooltip("Fase penentuan setelah bar penuh. Kosongkan untuk langsung dapat ikan saat bar penuh")]
+    [SerializeField] private RhythmFinish rhythm;
+    [Tooltip("Isi bar setelah gagal di fase rhythm (kembali ke fase bar)")]
+    [SerializeField, Range(0f, 1f)] private float rhythmFailBar = 0.6f;
+
     // Dibaca UI.
     public bool IsActive { get; private set; }
-    public bool IsReady => IsActive && delayTimer <= 0f;   // tombol sudah boleh ditekan
+    public bool IsReady => IsActive && !InRhythm && delayTimer <= 0f;   // tombol sudah boleh ditekan
+    public bool InRhythm { get; private set; }             // sedang di fase rhythm
     public float Bar { get; private set; }                 // 0 sampai 1
     public Key CurrentKey { get; private set; }
     public float KeyTimeLeft01 { get; private set; }       // sisa waktu tombol, 1 = penuh
@@ -55,12 +63,27 @@ public class ReelMinigame : MonoBehaviour
     private float keyTimer;
     private float delayTimer;
 
+    private void OnEnable()
+    {
+        if (rhythm == null) return;
+        rhythm.OnSuccess += HandleRhythmSuccess;
+        rhythm.OnFailed += HandleRhythmFailed;
+    }
+
+    private void OnDisable()
+    {
+        if (rhythm == null) return;
+        rhythm.OnSuccess -= HandleRhythmSuccess;
+        rhythm.OnFailed -= HandleRhythmFailed;
+    }
+
     public void Begin(FishData fish, float fishWeight)
     {
         CurrentFish = fish;
         weight = fishWeight;
         Bar = startBar;
         WrongCount = 0;
+        InRhythm = false;
         delayTimer = startDelay;
         IsActive = true;
         NextKey();
@@ -69,7 +92,7 @@ public class ReelMinigame : MonoBehaviour
 
     private void Update()
     {
-        if (!IsActive) return;
+        if (!IsActive || InRhythm) return; // saat fase rhythm, input diurus RhythmFinish
 
         if (delayTimer > 0f)
         {
@@ -124,6 +147,13 @@ public class ReelMinigame : MonoBehaviour
         Bar = Mathf.Clamp01(Bar + amount);
         if (Bar >= 1f)
         {
+            if (rhythm != null)
+            {
+                // Ikan sudah di permukaan: penentuan lewat fase rhythm.
+                InRhythm = true;
+                rhythm.Begin(CurrentFish.tier);
+                return;
+            }
             Finish();
             OnCaught?.Invoke(CurrentFish, weight);
         }
@@ -137,6 +167,23 @@ public class ReelMinigame : MonoBehaviour
     private void Finish()
     {
         IsActive = false;
+        InRhythm = false;
+    }
+
+    private void HandleRhythmSuccess()
+    {
+        Finish();
+        OnCaught?.Invoke(CurrentFish, weight);
+    }
+
+    // Gagal rhythm: ikan melawan lagi, bar turun dan fase tombol dilanjutkan.
+    private void HandleRhythmFailed()
+    {
+        InRhythm = false;
+        Bar = rhythmFailBar;
+        delayTimer = startDelay;
+        OnKeyResult?.Invoke(false); // UI: panel bergetar
+        NextKey();
     }
 
     // Pilih tombol acak yang berbeda dari tombol sebelumnya.
