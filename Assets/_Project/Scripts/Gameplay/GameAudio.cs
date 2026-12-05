@@ -13,6 +13,8 @@ public class GameAudio : MonoBehaviour
     [SerializeField] private FishMarket market;
     [SerializeField] private Shop shop;
     [SerializeField] private LocationController location;
+    [Tooltip("(Opsional) Untuk suara buka Box Es")]
+    [SerializeField] private IceBox iceBox;
 
     [Header("Musik dan Ambience")]
     [Tooltip("Music_Mancing: diputar selama hari berjalan")]
@@ -43,6 +45,20 @@ public class GameAudio : MonoBehaviour
     [SerializeField] private AudioClip sfxWin;           // SFX_Menang
     [SerializeField] private AudioClip sfxLose;          // SFX_Gagal
 
+    [Header("SFX Tambahan (opsional, kosong = dilewati)")]
+    [Tooltip("Suara dapat ikan per tier. Elemen 0 = tier 1 ... elemen 3 = tier 4. Kosong = pakai Sfx Fish Caught")]
+    [SerializeField] private AudioClip[] sfxCatchByTier = new AudioClip[4];
+    [Tooltip("Suara senar tegang, diputar berulang selama tegangan tinggi")]
+    [SerializeField] private AudioClip sfxLineTension;
+    [Tooltip("Tegangan (0-1) mulai terdengar suara senar tegang")]
+    [SerializeField, Range(0f, 1f)] private float tensionThreshold = 0.75f;
+    [Tooltip("Jeda antar suara senar tegang (detik)")]
+    [SerializeField] private float tensionInterval = 0.6f;
+    [SerializeField] private AudioClip sfxBoxOpen;       // buka Box Es
+    [SerializeField] private AudioClip sfxMagribWarning; // peringatan jam 17.00
+
+    private float tensionTimer;
+
     private void OnEnable()
     {
         dayCycle.OnDayStarted += HandleDayStarted;
@@ -67,6 +83,8 @@ public class GameAudio : MonoBehaviour
         shop.OnUpgraded += HandleUpgraded;
         shop.OnItemBought += HandleItemBought;
         location.OnPlaceChanged += HandlePlaceChanged;
+        dayCycle.OnMagribWarning += HandleMagribWarning;
+        if (iceBox != null) iceBox.OnOpenChanged += HandleBoxOpenChanged;
     }
 
     private void OnDisable()
@@ -93,6 +111,22 @@ public class GameAudio : MonoBehaviour
         shop.OnUpgraded -= HandleUpgraded;
         shop.OnItemBought -= HandleItemBought;
         location.OnPlaceChanged -= HandlePlaceChanged;
+        dayCycle.OnMagribWarning -= HandleMagribWarning;
+        if (iceBox != null) iceBox.OnOpenChanged -= HandleBoxOpenChanged;
+    }
+
+    private void Update()
+    {
+        // Senar tegang: bunyi berulang selama tegangan di atas batas.
+        if (sfxLineTension == null || !minigame.IsActive || minigame.Tension < tensionThreshold)
+        {
+            tensionTimer = 0f;
+            return;
+        }
+        tensionTimer -= Time.deltaTime;
+        if (tensionTimer > 0f) return;
+        Sfx(sfxLineTension);
+        tensionTimer = tensionInterval;
     }
 
     private void Start()
@@ -141,7 +175,21 @@ public class GameAudio : MonoBehaviour
 
     private void HandleCaught(FishData fish, float weight)
     {
-        Sfx(fish.isJunk && sfxJunk != null ? sfxJunk : sfxFishCaught);
+        if (fish.isJunk)
+        {
+            Sfx(sfxJunk != null ? sfxJunk : sfxFishCaught);
+            return;
+        }
+        int i = fish.tier - 1;
+        bool hasTierClip = sfxCatchByTier != null && i >= 0 && i < sfxCatchByTier.Length && sfxCatchByTier[i] != null;
+        Sfx(hasTierClip ? sfxCatchByTier[i] : sfxFishCaught);
+    }
+
+    private void HandleMagribWarning() => Sfx(sfxMagribWarning);
+
+    private void HandleBoxOpenChanged(bool open)
+    {
+        if (open) Sfx(sfxBoxOpen);
     }
 
     private void HandleEscaped(FishData fish) => Sfx(sfxFishEscaped);
