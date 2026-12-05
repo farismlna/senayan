@@ -2,7 +2,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
-// HUD hari: nomor hari, bar waktu menuju magrib, dan sisa utang.
+// HUD hari: nomor hari, jam, bar waktu menuju magrib, sisa utang, dan peringatan menjelang magrib.
 // Hanya MEMBACA dan MENDENGAR DayCycle dan Debt.
 public class DayHudUI : MonoBehaviour
 {
@@ -16,6 +16,14 @@ public class DayHudUI : MonoBehaviour
     [SerializeField] private RectTransform timeFill;
     [SerializeField] private Image timeFillImage;
     [SerializeField] private Text debtText;
+    [Tooltip("(Opsional) Teks jam, misal \"14.30\"")]
+    [SerializeField] private Text clockText;
+
+    [Header("Peringatan Magrib (opsional)")]
+    [Tooltip("Objek peringatan (misal banner \"17.00 Magrib\"). Nonaktif di awal, muncul sebentar saat jam 17.00")]
+    [SerializeField] private GameObject magribWarning;
+    [Tooltip("Lama peringatan tampil (detik)")]
+    [SerializeField] private float warningDuration = 3f;
 
     [Header("Warna Bar Waktu")]
     [SerializeField] private Color morningColor = new Color(1f, 0.85f, 0.4f);
@@ -24,18 +32,21 @@ public class DayHudUI : MonoBehaviour
     private void OnEnable()
     {
         dayCycle.OnDayStarted += HandleDayStarted;
+        dayCycle.OnMagribWarning += HandleMagribWarning;
         debt.OnChanged += HandleDebtChanged;
     }
 
     private void OnDisable()
     {
         dayCycle.OnDayStarted -= HandleDayStarted;
+        dayCycle.OnMagribWarning -= HandleMagribWarning;
         debt.OnChanged -= HandleDebtChanged;
     }
 
     private void Start()
     {
         debtText.text = MoneyFormat.ToRupiah(debt.Remaining);
+        if (magribWarning != null) magribWarning.SetActive(false);
     }
 
     private void Update()
@@ -43,6 +54,25 @@ public class DayHudUI : MonoBehaviour
         float t = dayCycle.DayProgress01;
         timeFill.localScale = new Vector3(t, 1f, 1f);
         timeFillImage.color = Color.Lerp(morningColor, magribColor, t);
+        if (clockText != null) clockText.text = dayCycle.ClockText;
+    }
+
+    // Peringatan membal masuk, tampil sebentar, lalu hilang.
+    private void HandleMagribWarning()
+    {
+        if (magribWarning == null) return;
+        Transform w = magribWarning.transform;
+        magribWarning.SetActive(true);
+        w.DOKill();
+        w.localScale = Vector3.zero;
+        DOTween.Sequence()
+            .Append(w.DOScale(1f, 0.35f).SetEase(Ease.OutBack))
+            .Append(w.DOPunchScale(Vector3.one * 0.1f, 0.4f, 6))
+            .AppendInterval(warningDuration)
+            .Append(w.DOScale(0f, 0.25f).SetEase(Ease.InBack))
+            .OnComplete(() => magribWarning.SetActive(false))
+            .SetTarget(w)
+            .SetLink(magribWarning);
     }
 
     private void HandleDayStarted(int day)

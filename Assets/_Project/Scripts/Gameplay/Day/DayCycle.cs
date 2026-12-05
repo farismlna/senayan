@@ -26,6 +26,14 @@ public class DayCycle : MonoBehaviour
     [Tooltip("Lama satu hari (detik)")]
     [SerializeField] private float dayDuration = 240f;
 
+    [Header("Jam (untuk tampilan HUD)")]
+    [Tooltip("Jam saat hari dimulai (6 = 06.00)")]
+    [SerializeField] private float startHour = 6f;
+    [Tooltip("Jam magrib, saat waktu habis (18 = 18.00)")]
+    [SerializeField] private float endHour = 18f;
+    [Tooltip("Jam munculnya peringatan magrib (17 = 17.00)")]
+    [SerializeField] private float warningHour = 17f;
+
     [Header("Layar Judul")]
     [Tooltip("Tampilkan layar judul dulu (perlu klik supaya audio WebGL jalan). Matikan untuk tes cepat")]
     [SerializeField] private bool showTitle = true;
@@ -38,6 +46,19 @@ public class DayCycle : MonoBehaviour
     // Dinyalakan tutorial: waktu menuju magrib berhenti sementara.
     public bool TimePaused { get; set; }
     public float DayProgress01 => 1f - Mathf.Clamp01(TimeLeft / dayDuration); // 0 pagi, 1 magrib
+    // Jam di dalam game, misal 14.5 = 14.30.
+    public float ClockHour => Mathf.Lerp(startHour, endHour, DayProgress01);
+    // Jam dalam teks "14.30" (dibulatkan ke bawah per 10 menit supaya tidak berkedip tiap frame).
+    public string ClockText
+    {
+        get
+        {
+            int minutes = Mathf.FloorToInt(ClockHour * 6f) * 10;
+            return $"{minutes / 60:00}.{minutes % 60:00}";
+        }
+    }
+    // true kalau hari ini berakhir karena set pancing habis (bukan karena waktu habis).
+    public bool EndedByTackle { get; private set; }
     public int Minimum => debt.GetMinimum(Day);
     public bool CanPayMinimum => wallet.Money >= Minimum;
     // Bunga malam ini (0 kalau ini hari terakhir).
@@ -45,6 +66,7 @@ public class DayCycle : MonoBehaviour
 
     public event Action<int> OnDayStarted;   // nomor hari
     public event Action OnMagrib;
+    public event Action OnMagribWarning; // sekali per hari, saat jam mencapai warningHour
     public event Action OnWon;
     public event Action OnLost;
 
@@ -55,6 +77,7 @@ public class DayCycle : MonoBehaviour
     private int[] savedBait;
     private bool savedLaut;
     private FishData.Zone savedZone;
+    private bool warned; // peringatan magrib hari ini sudah dikirim
 
     private void OnEnable()
     {
@@ -71,6 +94,7 @@ public class DayCycle : MonoBehaviour
     {
         if (Current != Phase.Playing) return;
         Debug.Log("Set pancing habis! Hari berakhir lebih cepat.");
+        EndedByTackle = true;
         TimeLeft = 0f;
     }
 
@@ -101,6 +125,11 @@ public class DayCycle : MonoBehaviour
         {
             case Phase.Playing:
                 if (!TimePaused) TimeLeft -= Time.deltaTime;
+                if (!warned && TimeLeft > 0f && ClockHour >= warningHour)
+                {
+                    warned = true;
+                    OnMagribWarning?.Invoke();
+                }
                 if (TimeLeft <= 0f)
                 {
                     TimeLeft = 0f;
@@ -124,6 +153,8 @@ public class DayCycle : MonoBehaviour
         Day = day;
         TimeLeft = dayDuration;
         Current = Phase.Playing;
+        warned = false;
+        EndedByTackle = false;
         tackle.Refill(); // stok set pancing penuh lagi tiap pagi
 
         // Hari 1 langsung di laut. Hari berikutnya mulai di dermaga supaya bisa belanja dulu.
