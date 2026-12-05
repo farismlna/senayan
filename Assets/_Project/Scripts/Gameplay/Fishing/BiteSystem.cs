@@ -14,6 +14,7 @@ public class BiteSystem : MonoBehaviour
     [Header("Referensi")]
     [SerializeField] private CastController cast;
     [SerializeField] private Bobber bobber;
+    [SerializeField] private ReelMinigame minigame;
 
     [Header("Data Ikan")]
     [Tooltip("Zona tempat pemain memancing sekarang")]
@@ -39,13 +40,26 @@ public class BiteSystem : MonoBehaviour
     [Tooltip("Batas waktu menekan Spasi setelah pelampung tenggelam (detik)")]
     [SerializeField] private float hookWindow = 0.8f;
 
-    public bool IsBiting { get; private set; }
+    [Header("Umpan Hidup")]
+    [Tooltip("Waktu tunggu paling cepat sampai ikan besar menyambar umpan hidup (detik)")]
+    [SerializeField] private float liveBaitMinWait = 1f;
+    [Tooltip("Waktu tunggu paling lama untuk umpan hidup (detik)")]
+    [SerializeField] private float liveBaitMaxWait = 2.5f;
 
-    // Dikirim saat ikan berhasil dikait: data ikan + beratnya (kg).
-    // Nanti minigame tarik ikan mendengarkan event ini.
+    public bool IsBiting { get; private set; }
+    // Tier ikan yang akan menyambar umpan hidup. 0 = tidak ada umpan hidup.
+    public int LiveBaitTier { get; private set; }
+
+    // Dikirim saat ikan berhasil dikait (sebelum minigame).
     public event Action<FishData, float> OnFishHooked;
     // Dikirim saat pemain terlambat menekan Spasi.
     public event Action OnFishMissed;
+    // Dikirim saat ikan/sampah benar-benar didapat. Nanti box es mendengarkan ini.
+    public event Action<FishData, float> OnFishCaught;
+    // Dikirim saat senar putus (nanti mengurangi stok Set pancing).
+    public event Action OnLineSnapped;
+    // Dikirim saat ikan kecil yang kalah berubah jadi umpan hidup.
+    public event Action<FishData> OnLiveBait;
 
     private FishData bitingFish;
     private float bitingWeight;
@@ -54,18 +68,25 @@ public class BiteSystem : MonoBehaviour
     private void OnEnable()
     {
         cast.OnBobberLanded += HandleBobberLanded;
+        minigame.OnCaught += HandleCaught;
+        minigame.OnEscaped += HandleEscaped;
+        minigame.OnLineSnapped += HandleLineSnapped;
     }
 
     private void OnDisable()
     {
         cast.OnBobberLanded -= HandleBobberLanded;
+        minigame.OnCaught -= HandleCaught;
+        minigame.OnEscaped -= HandleEscaped;
+        minigame.OnLineSnapped -= HandleLineSnapped;
         StopWaiting();
     }
 
     private void Update()
     {
-        // Input hanya diurus di sini selama pelampung di air.
+        // Input hanya diurus di sini selama pelampung di air dan minigame tidak berjalan.
         if (cast.State != CastController.CastState.Waiting) return;
+        if (minigame.IsActive) return;
 
         Keyboard kb = Keyboard.current;
         if (kb == null || !kb.spaceKey.wasPressedThisFrame) return;
@@ -76,13 +97,20 @@ public class BiteSystem : MonoBehaviour
         }
         else
         {
-            // Terlalu cepat: belum ada yang menyambar, kail digulung kembali.
+            // Terlalu cepat: belum ada yang menyambar, kail digulung kembali (umpan hidup ikut hilang).
             StopWaiting();
+            LiveBaitTier = 0;
             cast.ReelIn();
         }
     }
 
     private void HandleBobberLanded(float depth)
+    {
+        LiveBaitTier = 0;
+        StartWaiting();
+    }
+
+    private void StartWaiting()
     {
         StopWaiting();
         waitRoutine = StartCoroutine(WaitForBite());
@@ -93,11 +121,19 @@ public class BiteSystem : MonoBehaviour
         // Ulangi terus sampai ikan dikait atau kail digulung.
         while (true)
         {
-            yield return new WaitForSeconds(Random.Range(minWait, maxWait));
-
-            if (Random.value > biteChance) continue; // belum ada yang tertarik, tunggu lagi
+            if (LiveBaitTier > 0)
+            {
+                // Umpan hidup: ikan besar pasti datang, dan lebih cepat.
+                yield return new WaitForSeconds(Random.Range(liveBaitMinWait, liveBaitMaxWait));
+            }
+            else
+            {
+                yield return new WaitForSeconds(Random.Range(minWait, maxWait));
+                if (Random.value > biteChance) continue; // belum ada yang tertarik, tunggu lagi
+            }
 
             FishData fish = PickFish(cast.CurrentDepth);
+            LiveBaitTier = 0; // umpan hidup habis dimakan begitu ada yang menyambar
             if (fish == null) continue; // tidak ada ikan di kedalaman ini
 
             // Ada yang menyambar!
@@ -119,14 +155,59 @@ public class BiteSystem : MonoBehaviour
     private void Hook()
     {
         StopWaiting();
-        bobber.StopBite();
-
-        int price = bitingFish.GetPrice(bitingWeight);
-        Debug.Log($"Kena! {bitingFish.fishName} {bitingWeight:0.0} kg, harga Rp{price}");
         OnFishHooked?.Invoke(bitingFish, bitingWeight);
 
-        // Sementara: langsung gulung. Nanti diganti minigame tarik ikan.
+        if (bitingFish.isJunk)
+        {
+            // Sampah tidak melawan: langsung didapat tanpa minigame.
+            bobber.StopBite();
+            HandleCaught(bitingFish, bitingWeight);
+            return;
+        }
+
+        // Ikan: pelampung tetap bergetar selama minigame tarik ikan.
+        minigame.Begin(bitingFish, bitingWeight);
+    }
+
+    private void HandleCaught(FishData fish, float weight)
+    {
+        Debug.Log($"Dapat {fish.fishName} {weight:0.0} kg, harga Rp{fish.GetPrice(weight)}");
+        OnFishCaught?.Invoke(fish, weight);
         cast.ReelIn();
+    }
+
+    private void HandleEscaped(FishData fish, float weight)
+    {
+        // LOSE TO WIN: ikan kecil yang kalah jadi umpan hidup untuk ikan satu tier di atasnya.
+        int nextTier = fish.tier + 1;
+        if (HasFishOfTier(nextTier))
+        {
+            LiveBaitTier = nextTier;
+            Debug.Log($"{fish.fishName} lepas tapi terluka, jadi umpan hidup! Tunggu ikan tier {nextTier}...");
+            OnLiveBait?.Invoke(fish);
+            bobber.StopBite();
+            StartWaiting();
+            return;
+        }
+
+        Debug.Log($"{fish.fishName} lepas.");
+        cast.ReelIn();
+    }
+
+    private void HandleLineSnapped(FishData fish)
+    {
+        Debug.Log($"Senar putus! {fish.fishName} kabur membawa kail.");
+        OnLineSnapped?.Invoke();
+        cast.ReelIn();
+    }
+
+    private bool HasFishOfTier(int tier)
+    {
+        foreach (FishData fish in fishList)
+        {
+            if (fish.zone == currentZone && fish.tier == tier) return true;
+        }
+        return false;
     }
 
     private void StopWaiting()
@@ -138,12 +219,24 @@ public class BiteSystem : MonoBehaviour
 
     // Pilih acak satu ikan yang hidup di zona dan kedalaman ini.
     // Tanpa umpan, ada peluang sampah yang tersangkut.
+    // Dengan umpan hidup, yang datang pasti ikan tier tersebut (tidak peduli kedalaman).
     private FishData PickFish(float depth)
     {
+        List<FishData> candidates = new List<FishData>();
+
+        if (LiveBaitTier > 0)
+        {
+            foreach (FishData fish in fishList)
+            {
+                if (fish.zone == currentZone && fish.tier == LiveBaitTier)
+                    candidates.Add(fish);
+            }
+            return candidates.Count > 0 ? candidates[Random.Range(0, candidates.Count)] : null;
+        }
+
         if (!hasBait && junkList.Length > 0 && Random.value < junkChance)
             return junkList[Random.Range(0, junkList.Length)];
 
-        List<FishData> candidates = new List<FishData>();
         foreach (FishData fish in fishList)
         {
             if (fish.zone == currentZone && fish.CanBiteAt(depth))
