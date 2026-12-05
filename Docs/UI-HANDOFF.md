@@ -190,6 +190,8 @@ Masih kosong (belum ada file): musik judul dan mancing, perahu, magrib, peringat
 
 Langit dibuat lewat kode dari warna artist (pagi, siang, sore, magrib) dan berganti halus mengikuti jam DayCycle. Artist cukup mengirim 1 gambar pemandangan dengan **bagian langit transparan**.
 
+**Sudah terpasang di Main.unity:** objek `SkyGradient` (posisi 0, 2.6; Size 18 x 4.8; Sorting Order -20). Kotak langit placeholder `Env_Pantai/Sky` dan `Env_Laut/Sky` dimatikan. Saat gambar pemandangan artist masuk, cukup pastikan langitnya transparan; langkah di bawah untuk referensi kalau perlu diatur ulang.
+
 1. Buat GameObject `Sky` (di luar Canvas), tambah **SpriteRenderer** (Sprite dibiarkan kosong) dan **SkyGradient**.
 2. Isi `Day Cycle`. Atur `Size` dan posisi sampai kotak kuning di Scene view menutup area langit, dari atas layar sampai sedikit di bawah garis cakrawala.
 3. Sorting: Sorting Order `Sky` **lebih kecil** dari gambar pemandangan, supaya langit tampil di belakang.
