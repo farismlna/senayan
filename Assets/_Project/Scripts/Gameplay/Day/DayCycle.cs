@@ -113,7 +113,8 @@ public class DayCycle : MonoBehaviour
                 // Tidak boleh melempar lagi. Ikan yang sedang ditarik boleh diselesaikan dulu.
                 cast.CanCast = false;
                 if (cast.State == CastController.CastState.Waiting) bite.CancelAndReelIn();
-                if (cast.State == CastController.CastState.Idle) StartMagrib();
+                // Kalau Box Es sedang terbuka (misal menata ikan baru yang belum muat), tunggu sampai pemain menutupnya.
+                if (cast.State == CastController.CastState.Idle && !iceBox.IsOpen) StartMagrib();
                 break;
         }
     }
