@@ -61,6 +61,8 @@ public class DayCycle : MonoBehaviour
     public bool EndedByTackle { get; private set; }
     public int Minimum => debt.GetMinimum(Day);
     public bool CanPayMinimum => wallet.Money >= Minimum;
+    // Uang pemain sekarang (dibaca layar Gagal untuk menjelaskan alasannya).
+    public int Money => wallet.Money;
     // Bunga malam ini (0 kalau ini hari terakhir).
     public bool HasInterestTonight => Day < totalDays;
 
