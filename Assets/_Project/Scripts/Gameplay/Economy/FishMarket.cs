@@ -15,6 +15,8 @@ public class FishMarket : MonoBehaviour
 
     // Dikirim setelah menjual: jumlah ikan dan total uang yang didapat.
     public event Action<int, int> OnSold;
+    // Dikirim setelah menjual: daftar ikan yang terjual (untuk nota akhir hari).
+    public event Action<IReadOnlyList<CaughtFish>> OnSoldItems;
 
     public void SellAll()
     {
@@ -26,6 +28,7 @@ public class FishMarket : MonoBehaviour
 
         wallet.Add(total);
         Debug.Log($"Terjual {sold.Count} tangkapan: {MoneyFormat.ToRupiah(total)}. Uang sekarang {MoneyFormat.ToRupiah(wallet.Money)}");
+        OnSoldItems?.Invoke(sold);
         OnSold?.Invoke(sold.Count, total);
     }
 }
