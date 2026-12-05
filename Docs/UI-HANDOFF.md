@@ -148,18 +148,35 @@ Format seperti `{0}` dan `{1}` wajib dipertahankan (diganti angka/nama oleh scri
 
 Bagian ini bukan UI, tapi sama-sama perlu drag di `Main.unity`. Kerjakan oleh siapa pun yang sedang memegang scene.
 
-### Pose nelayan → komponen **FishermanPose** (di objek `Fisherman`)
-- `Cast`, `Bite`, `Minigame`, `Rhythm`: drag objek sistemnya (CastController, BiteSystem, ReelMinigame, RhythmFinish).
-- `Body`: SpriteRenderer badan nelayan (gambar pose diganti di sini).
-- `Rod Mount` (opsional): objek `RodMount`, supaya joran ikut pindah ke tangan tiap pose. Isi `Rod Position` tiap pose dengan posisi tangan (geser RodMount di Scene view saat pose itu terpasang, lalu salin angkanya).
-- Pose: **Idle wajib** (kalau kosong, script diam). Wind Up = ancang-ancang, Cast Release opsional, Reeling = menarik ikan, Annoyed = kesal, Put In Box = taruh ke peti es.
-- Semua gambar pose harus **ukuran kanvas sama dan kaki di titik yang sama**, Pivot di bawah-tengah (kaki).
-- Napas dan membal diatur di header *Gerak* (0 = mati).
+### Pose nelayan → komponen **FishermanPose** (di objek `Fisherman`) — SUDAH TERPASANG
+Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 1920x1080, PPU 108). Di scene:
+`Fisherman` (posisi = kaki, di atas batu) → `Visual` → `Pose_Default`, `Pose_AncangAncang`, `Pose_RollAtas`, `Pose_RollBawah`, `Pose_Marah`, `Pose_Sedih`, `Pose_Senang`, `Pose_TaruhIkan`. Tiap set berisi lapisan Rod (order 10), Body (11), ArmReel (12), HandGrip (13), Simbol/Awan (14), Icebox (15).
+
+| Momen | Slot | Set |
+|---|---|---|
+| Diam / menunggu, dan sesaat setelah lempar | Idle (Cast Release dikosongkan) | Pose_Default |
+| Tahan Spasi | Wind Up | Pose_AncangAncang |
+| Menarik ikan (bergantian) | Reeling + Reeling Alt | Pose_RollAtas + Pose_RollBawah |
+| Kail disentak terlalu cepat, dapat sampah | Annoyed | Pose_Marah |
+| Ikan lepas, senar putus | Sad | Pose_Sedih |
+| Dapat ikan → lalu taruh ke peti | Happy → Put In Box | Pose_Senang → Pose_TaruhIkan |
+
+- `Rod Position` tiap pose = ujung joran di gambar. Senar kode (FishingLine) ditarik dari `RodMount/RodPivot/RodTip`, yang dipindah ke titik ini tiap ganti pose. Rotasi joran lewat kode (Rod Back/Flick Angle di CastController) diset 0 karena joran sudah digambar per pose.
+- Placeholder lama `Fisherman/Body`, `Fisherman/Boat`, dan sprite kotak `Rod` dimatikan (objeknya tetap ada).
+- Napas dan membal diatur di header *Gerak* (0 = mati). Lama tiap pose sementara di header *Lama Pose Sementara*.
 
 ### Ekspresi → komponen **FishermanExpression** (di objek `Fisherman`)
-- Buat anak objek `Expression` dengan SpriteRenderer di dekat kepala, Sorting Order di atas badan. Drag ke `Overlay`.
-- Isi `Tense`, `Sad`, `Happy` dengan `Char_Nelayan_EkspresiTegang/Sedih/Senang`.
-- Tegang: saat disambar dan saat tegangan senar ≥ `Tense Tension`. Sedih: ikan lepas, senar putus, terlalu cepat, sampah. Senang: dapat ikan (≥ `Happy Min Tier`).
+- Ekspresi Senang/Sedih/Marah sudah jadi set pose penuh (lihat tabel di atas), jadi slot `Tense`, `Sad`, `Happy` dibiarkan kosong.
+- Slot `Perfect` = `UI_Ikon_Bintang`: bintang muncul di atas kepala saat Lempar Pas (anak objek `ExpressionOverlay`).
+- Kalau nanti artist mengirim ekspresi Tegang, isi slot `Tense`.
+
+### Background, matahari, awan, cipratan — SUDAH TERPASANG
+- `Env_Pantai/BG` = `Env_Pantai_BG` (Sorting Order -10), **dibalik horizontal** (Flip X) supaya tumpukan batu ada di kiri dan nelayan menghadap laut ke kanan.
+- `Env_Laut/BG` = gambar yang sama, sedikit lebih gelap, **sementara** sampai BG Zona Laut dari artist ada.
+- `Env_Langit` = matahari (-16) dan 3 awan (-15/-14), ikut diwarnai SkyTint.
+- Titik air pelampung: `NearWaterPoint` (-0.3, -1.0), `FarWaterPoint` (7.0, -0.5).
+- `SplashFx` = `FX_Cipratan` di posisi pelampung saat pelampung jatuh, ikan menyambar, dan ikan ditarik keluar.
+- Layer Rod dari artist masih berisi gambar senar. Saat kail di air, senar gambar dan senar kode tampil bersamaan. Kalau artist mengirim Rod **tanpa senar**, cukup timpa file PNG-nya (nama sama). Posisinya mungkin perlu digeser sedikit kalau ukuran crop berubah.
 
 ### SFX → komponen **GameAudio** dan **UiClickSound**
 File ada di `Assets/_Project/Audio/SFX/`. Usulan (boleh diganti setelah didengar):
@@ -190,7 +207,7 @@ Sudah terpasang juga (dari folder Drive `05_Music_and_Effect`, file di `Audio/Mu
 
 Langit dibuat lewat kode dari warna artist (pagi, siang, sore, magrib) dan berganti halus mengikuti jam DayCycle. Artist cukup mengirim 1 gambar pemandangan dengan **bagian langit transparan**.
 
-**Sudah terpasang di Main.unity:** objek `SkyGradient` (posisi 0, 2.6; Size 18 x 4.8; Sorting Order -20). Kotak langit placeholder `Env_Pantai/Sky` dan `Env_Laut/Sky` dimatikan. Saat gambar pemandangan artist masuk, cukup pastikan langitnya transparan; langkah di bawah untuk referensi kalau perlu diatur ulang.
+**Sudah terpasang di Main.unity:** objek `SkyGradient` (posisi 0, 2.35; Size 18 x 5.3, sampai sedikit di bawah cakrawala BG di y -0.15; Sorting Order -20). Kotak langit placeholder `Env_Pantai/Sky` dan `Env_Laut/Sky` dimatikan. Saat gambar pemandangan artist masuk, cukup pastikan langitnya transparan; langkah di bawah untuk referensi kalau perlu diatur ulang.
 
 1. Buat GameObject `Sky` (di luar Canvas), tambah **SpriteRenderer** (Sprite dibiarkan kosong) dan **SkyGradient**.
 2. Isi `Day Cycle`. Atur `Size` dan posisi sampai kotak kuning di Scene view menutup area langit, dari atas layar sampai sedikit di bawah garis cakrawala.

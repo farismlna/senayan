@@ -1,19 +1,25 @@
 using DG.Tweening;
 using UnityEngine;
 
-// Mengganti gambar badan nelayan sesuai keadaan memancing (pose diam dari artist, bukan animasi frame).
+// Mengganti pose nelayan sesuai keadaan memancing (gambar diam dari artist, bukan animasi frame).
+// Satu pose = satu "set lapisan": GameObject berisi Body, Rod, ArmReel, HandGrip (dan Simbol/Icebox).
+// Script ini menyalakan set pose yang sedang dipakai dan mematikan set lainnya.
 // Gerak tambahan lewat kode: napas pelan saat diam, dan membal kecil (squash) tiap ganti pose.
 // Hanya MENDENGAR/MEMBACA CastController, BiteSystem, ReelMinigame, RhythmFinish. Tidak mengubah gameplay.
-// Kalau gambar pose Siaga masih kosong, script ini tidak melakukan apa-apa (aman dipasang sebelum gambar datang).
+// Kalau pose Siaga masih kosong, script ini tidak melakukan apa-apa (aman dipasang sebelum gambar datang).
 public class FishermanPose : MonoBehaviour
 {
     [System.Serializable]
     public class Pose
     {
-        [Tooltip("Gambar pose. Kosong = pakai gambar Siaga")]
+        [Tooltip("Set lapisan pose ini (anak objek berisi Body, Rod, dll). Kosong = pakai set Siaga")]
+        public GameObject layers;
+        [Tooltip("(Cara lama) Satu gambar badan, dipakai kalau Layers kosong. Boleh dibiarkan kosong")]
         public Sprite sprite;
-        [Tooltip("Posisi pegangan joran (local position RodMount) di pose ini. Hanya dipakai kalau Rod Mount diisi")]
+        [Tooltip("Posisi ujung joran (local position RodMount) di pose ini. Senar ditarik dari titik ini")]
         public Vector2 rodPosition;
+
+        public bool HasArt => layers != null || sprite != null;
     }
 
     [Header("Sumber Data")]
@@ -23,9 +29,11 @@ public class FishermanPose : MonoBehaviour
     [SerializeField] private RhythmFinish rhythm;
 
     [Header("Tampilan")]
-    [Tooltip("SpriteRenderer badan nelayan yang gambarnya diganti")]
+    [Tooltip("Induk semua set pose. Dipakai untuk napas dan membal, jadi pivot-nya taruh di kaki nelayan")]
+    [SerializeField] private Transform visualRoot;
+    [Tooltip("(Cara lama) SpriteRenderer badan yang gambarnya diganti. Kosongkan kalau memakai set lapisan")]
     [SerializeField] private SpriteRenderer body;
-    [Tooltip("(Opsional) Induk joran yang ikut pindah ke tangan tiap pose (misal RodMount). Kosong = joran tidak dipindah")]
+    [Tooltip("(Opsional) Induk ujung joran (RodMount) yang dipindah ke ujung joran gambar tiap pose")]
     [SerializeField] private Transform rodMount;
 
     [Header("Pose (gambar diam dari artist)")]
@@ -33,19 +41,28 @@ public class FishermanPose : MonoBehaviour
     [SerializeField] private Pose idle = new Pose();
     [Tooltip("Ancang-ancang: selama Spasi ditahan sebelum melempar")]
     [SerializeField] private Pose windUp = new Pose();
-    [Tooltip("Sesaat setelah melempar (opsional)")]
+    [Tooltip("Sesaat setelah melempar (opsional). Kosong = langsung Siaga")]
     [SerializeField] private Pose castRelease = new Pose();
     [Tooltip("Menarik ikan (minigame dan ritme). Kosong = Siaga")]
     [SerializeField] private Pose reeling = new Pose();
-    [Tooltip("Kesal: ikan lepas, senar putus, terlalu cepat menarik, atau dapat sampah")]
+    [Tooltip("(Opsional) Pose menarik kedua. Kalau diisi, bergantian dengan Reeling supaya terlihat menggulung")]
+    [SerializeField] private Pose reelingAlt = new Pose();
+    [Tooltip("Kesal: kail disentak terlalu cepat, atau dapat sampah")]
     [SerializeField] private Pose annoyed = new Pose();
+    [Tooltip("Sedih: ikan lepas atau senar putus. Kosong = pakai Kesal")]
+    [SerializeField] private Pose sad = new Pose();
+    [Tooltip("Senang: sesaat setelah dapat ikan, sebelum menaruh ke peti es. Kosong = langsung taruh")]
+    [SerializeField] private Pose happy = new Pose();
     [Tooltip("Menaruh ikan ke peti es setelah dapat ikan")]
     [SerializeField] private Pose putInBox = new Pose();
 
     [Header("Lama Pose Sementara (detik)")]
     [SerializeField] private float castReleaseTime = 0.4f;
     [SerializeField] private float annoyedTime = 1.5f;
+    [SerializeField] private float happyTime = 0.9f;
     [SerializeField] private float putInBoxTime = 1.2f;
+    [Tooltip("Jeda ganti antara Reeling dan Reeling Alt (detik)")]
+    [SerializeField] private float reelSwapTime = 0.2f;
 
     [Header("Gerak")]
     [Tooltip("Besar napas saat diam (0 = mati)")]
@@ -55,16 +72,20 @@ public class FishermanPose : MonoBehaviour
     [SerializeField] private float popAmount = 0.1f;
 
     private Pose current;
-    private Pose tempPose;      // pose sementara (kesal, taruh ke peti, lepas joran)
+    private Pose tempPose;      // pose sementara (kesal, senang, taruh ke peti, lepas joran)
     private float tempUntil;
+    private Pose nextPose;      // pose sementara berikutnya (misal: Senang lalu Taruh ke peti)
+    private float nextTime;
+    private Transform scaleTarget;
     private Vector3 baseScale;
     private float pop = 1f;     // 1 = normal, >1 = sedang membal
 
-    private bool Enabled => body != null && idle.sprite != null;
+    private bool Enabled => scaleTarget != null && idle.HasArt;
 
     private void Awake()
     {
-        if (body != null) baseScale = body.transform.localScale;
+        scaleTarget = visualRoot != null ? visualRoot : (body != null ? body.transform : null);
+        if (scaleTarget != null) baseScale = scaleTarget.localScale;
     }
 
     private void OnEnable()
@@ -72,8 +93,8 @@ public class FishermanPose : MonoBehaviour
         cast.OnCast += HandleCast;
         bite.OnFishCaught += HandleCaught;
         bite.OnFishEscaped += HandleEscaped;
-        bite.OnLineSnapped += HandleBad;
-        bite.OnFishMissed += HandleBad;
+        bite.OnLineSnapped += HandleSnapped;
+        bite.OnFishMissed += HandleMissed;
     }
 
     private void OnDisable()
@@ -81,64 +102,103 @@ public class FishermanPose : MonoBehaviour
         cast.OnCast -= HandleCast;
         bite.OnFishCaught -= HandleCaught;
         bite.OnFishEscaped -= HandleEscaped;
-        bite.OnLineSnapped -= HandleBad;
-        bite.OnFishMissed -= HandleBad;
+        bite.OnLineSnapped -= HandleSnapped;
+        bite.OnFishMissed -= HandleMissed;
     }
 
     private void Update()
     {
         if (!Enabled) return;
 
+        // Pose sementara habis: lanjut ke pose antrean (kalau ada).
+        if (Time.time >= tempUntil && nextPose != null)
+        {
+            ShowFor(nextPose, nextTime);
+            nextPose = null;
+        }
+
         Pose want = Time.time < tempUntil ? tempPose : StatePose();
         if (want != current) Apply(want);
 
         // Napas pelan (hanya saat siaga) dikali efek membal.
         float breath = current == idle ? Mathf.Sin(Time.time * breathSpeed) * breathAmount : 0f;
-        body.transform.localScale = new Vector3(baseScale.x * pop, baseScale.y * (2f - pop + breath), baseScale.z);
+        scaleTarget.localScale = new Vector3(baseScale.x * pop, baseScale.y * (2f - pop + breath), baseScale.z);
     }
 
     // Pose menurut keadaan memancing sekarang.
     private Pose StatePose()
     {
         if (cast.State == CastController.CastState.Charging) return windUp;
-        if (minigame.IsActive || rhythm.IsActive) return reeling;
+        if (minigame.IsActive || rhythm.IsActive)
+        {
+            // Dua pose menarik bergantian supaya terlihat menggulung.
+            bool alt = reelingAlt.HasArt && Mathf.FloorToInt(Time.time / reelSwapTime) % 2 == 1;
+            return alt ? reelingAlt : reeling;
+        }
         return idle;
     }
 
     private void Apply(Pose pose)
     {
+        bool reelSwap = (current == reeling && pose == reelingAlt) || (current == reelingAlt && pose == reeling);
         current = pose;
-        body.sprite = pose.sprite != null ? pose.sprite : idle.sprite;
-        if (rodMount != null)
-        {
-            Vector2 p = pose.sprite != null ? pose.rodPosition : idle.rodPosition;
-            rodMount.localPosition = new Vector3(p.x, p.y, rodMount.localPosition.z);
-        }
+        Pose shown = pose.HasArt ? pose : idle;
 
-        // Membal kecil: melebar sebentar lalu kembali.
-        if (popAmount <= 0f) return;
+        // Set lapisan: nyalakan set pose ini, matikan yang lain.
+        foreach (Pose p in AllPoses())
+            if (p.layers != null) p.layers.SetActive(p.layers == shown.layers);
+        if (body != null && shown.sprite != null) body.sprite = shown.sprite;
+
+        if (rodMount != null)
+            rodMount.localPosition = new Vector3(shown.rodPosition.x, shown.rodPosition.y, rodMount.localPosition.z);
+
+        // Membal kecil: melebar sebentar lalu kembali. Tidak membal saat bergantian menggulung.
+        if (popAmount <= 0f || reelSwap) return;
         DOTween.Kill(this);
         pop = 1f + popAmount;
         DOTween.To(() => pop, x => pop = x, 1f, 0.25f).SetEase(Ease.OutBack).SetTarget(this).SetLink(gameObject);
+    }
+
+    private Pose[] AllPoses()
+    {
+        return new[] { idle, windUp, castRelease, reeling, reelingAlt, annoyed, sad, happy, putInBox };
     }
 
     private void ShowFor(Pose pose, float seconds)
     {
         tempPose = pose;
         tempUntil = Time.time + seconds;
+        nextPose = null;
     }
 
     private void HandleCast()
     {
-        if (castRelease.sprite != null) ShowFor(castRelease, castReleaseTime);
+        if (castRelease.HasArt) ShowFor(castRelease, castReleaseTime);
     }
 
     private void HandleCaught(FishData fish, float weight)
     {
-        if (fish.isJunk) ShowFor(annoyed, annoyedTime);
+        if (fish.isJunk)
+        {
+            ShowFor(annoyed, annoyedTime);
+            return;
+        }
+        // Dapat ikan: senang dulu, lalu taruh ke peti es.
+        if (happy.HasArt)
+        {
+            ShowFor(happy, happyTime);
+            nextPose = putInBox;
+            nextTime = putInBoxTime;
+        }
         else ShowFor(putInBox, putInBoxTime);
     }
 
-    private void HandleEscaped(FishData fish) => ShowFor(annoyed, annoyedTime);
-    private void HandleBad() => ShowFor(annoyed, annoyedTime);
+    private void HandleEscaped(FishData fish) => ShowSad();
+    private void HandleSnapped() => ShowSad();
+    private void HandleMissed() => ShowFor(annoyed, annoyedTime);
+
+    private void ShowSad()
+    {
+        ShowFor(sad.HasArt ? sad : annoyed, annoyedTime);
+    }
 }
