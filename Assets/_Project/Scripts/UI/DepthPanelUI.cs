@@ -24,6 +24,11 @@ public class DepthPanelUI : MonoBehaviour
     [Tooltip("Penanda kedalaman kail. Anchor atas-tengah")]
     [SerializeField] private RectTransform marker;
 
+    [Header("Titik Ramai (opsional, Lempar Pas)")]
+    [SerializeField] private PerfectCast perfectCast;
+    [Tooltip("Penanda titik ramai. Anchor atas-melebar, Pivot Y = 0.5. Tingginya diatur otomatis sesuai lebar titik ramai")]
+    [SerializeField] private RectTransform sweetSpotMarker;
+
     [Header("Teks")]
     [SerializeField] private Text statusText;
     [SerializeField] private Text depthText;
@@ -61,6 +66,13 @@ public class DepthPanelUI : MonoBehaviour
         reachArea.localScale = new Vector3(1f, cast.MaxDepth, 1f);
         marker.anchoredPosition = new Vector2(marker.anchoredPosition.x, -depth * gauge.rect.height);
         depthText.text = $"{depth * cast.SeaDepthMeters:0} m";
+
+        if (perfectCast != null && sweetSpotMarker != null)
+        {
+            float h = gauge.rect.height;
+            sweetSpotMarker.anchoredPosition = new Vector2(sweetSpotMarker.anchoredPosition.x, -perfectCast.SweetSpot01 * h);
+            sweetSpotMarker.sizeDelta = new Vector2(sweetSpotMarker.sizeDelta.x, perfectCast.Tolerance01 * 2f * h);
+        }
 
         if (charging)
         {

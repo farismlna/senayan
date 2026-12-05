@@ -3370,6 +3370,8 @@ MonoBehaviour:
   hookWindow: 0.8
   liveBaitMinWait: 1
   liveBaitMaxWait: 2.5
+  perfectMinWait: 0.5
+  perfectMaxWait: 1.5
 --- !u!114 &162680714
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3466,6 +3468,55 @@ MonoBehaviour:
   - 0.5
   hitWindow: 0.15
   inputDelay: 0.3
+--- !u!1 &163658676
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 163658678}
+  - component: {fileID: 163658677}
+  m_Layer: 0
+  m_Name: PerfectCast
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &163658677
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 163658676}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08201fa109d503749b6d43af73ff8864, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PerfectCast
+  cast: {fileID: 162680711}
+  bite: {fileID: 162680713}
+  location: {fileID: 1431359423}
+  tolerance: 0.06
+  minSpot: 0.1
+--- !u!4 &163658678
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 163658676}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &177477119
 GameObject:
   m_ObjectHideFlags: 0
@@ -5330,6 +5381,8 @@ MonoBehaviour:
   gauge: {fileID: 1835111505}
   reachArea: {fileID: 1825321749}
   marker: {fileID: 831015772}
+  perfectCast: {fileID: 163658677}
+  sweetSpotMarker: {fileID: 0}
   statusText: {fileID: 1635261302}
   depthText: {fileID: 1885716363}
   bottomLabel: {fileID: 1943952989}
@@ -9627,6 +9680,7 @@ MonoBehaviour:
   shop: {fileID: 1431359427}
   location: {fileID: 1431359423}
   iceBox: {fileID: 1431359424}
+  perfectCast: {fileID: 163658677}
   musicFishing: {fileID: 0}
   musicTitle: {fileID: 0}
   ambienceWaves: {fileID: 8300000, guid: 7f6025571676b8248b35496be66051e0, type: 3}
@@ -9657,6 +9711,7 @@ MonoBehaviour:
   tensionInterval: 0.6
   sfxBoxOpen: {fileID: 8300000, guid: c8fdf83b9211ec04596b99c2d5239fde, type: 3}
   sfxMagribWarning: {fileID: 0}
+  sfxPerfect: {fileID: 8300000, guid: da31579066f158f46865f117442a4591, type: 3}
 --- !u!4 &630905929
 Transform:
   m_ObjectHideFlags: 0
@@ -14882,8 +14937,10 @@ MonoBehaviour:
   titleText: {fileID: 1237294935}
   retryDayButton: {fileID: 1164270877}
   restartButton: {fileID: 1024027758}
+  reasonText: {fileID: 0}
   wonTitle: UTANG LUNAS!
   lostTitle: GAGAL SETOR
+  lostReasonFormat: Uang {0}, minimum setor {1}
 --- !u!225 &1059319813
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -17012,6 +17069,8 @@ MonoBehaviour:
   controlsButton: {fileID: 80564495}
   settingsButton: {fileID: 1986260540}
   quitButton: {fileID: 1437083812}
+  tutorial: {fileID: 2074056469}
+  replayTourButton: {fileID: 0}
   controlsBackButton: {fileID: 268593518}
   confirmYesButton: {fileID: 213859168}
   confirmNoButton: {fileID: 561973249}
@@ -20619,6 +20678,8 @@ MonoBehaviour:
   kuningPrice: 6000
   tacklePrice: 5000
   lautPrice: 50000
+  lautFromJoran: 1
+  lautJoranLevel: 2
 --- !u!114 &1431359428
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30756,6 +30817,7 @@ SceneRoots:
   - {fileID: 1409021142}
   - {fileID: 1399300333}
   - {fileID: 162680712}
+  - {fileID: 163658678}
   - {fileID: 1569213890}
   - {fileID: 1842259379}
   - {fileID: 1431359426}

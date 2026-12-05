@@ -46,6 +46,15 @@ public class BiteSystem : MonoBehaviour
     [Tooltip("Waktu tunggu paling lama untuk umpan hidup (detik)")]
     [SerializeField] private float liveBaitMaxWait = 2.5f;
 
+    [Header("Lempar Pas (PerfectCast)")]
+    [Tooltip("Waktu tunggu paling cepat setelah lemparan pas (detik). Sambaran pertama pasti datang")]
+    [SerializeField] private float perfectMinWait = 0.5f;
+    [Tooltip("Waktu tunggu paling lama setelah lemparan pas (detik)")]
+    [SerializeField] private float perfectMaxWait = 1.5f;
+
+    // Dipanggil PerfectCast setiap lemparan: true = lemparan pas di titik ramai, sambaran pertama lebih cepat dan pasti.
+    public void SetFastBite(bool fast) => fastBite = fast;
+
     // Dipanggil LocationController saat pindah zona.
     public void SetZone(FishData.Zone zone) => currentZone = zone;
 
@@ -72,6 +81,7 @@ public class BiteSystem : MonoBehaviour
     private float bitingWeight;
     private Coroutine waitRoutine;
     private BaitBag.BaitType activeBait; // umpan yang terpasang di lemparan ini
+    private bool fastBite;               // lemparan ini pas: tunggu pertama dipercepat
 
     private void OnEnable()
     {
@@ -146,6 +156,12 @@ public class BiteSystem : MonoBehaviour
             {
                 // Umpan hidup: ikan besar pasti datang, dan lebih cepat.
                 yield return new WaitForSeconds(Random.Range(liveBaitMinWait, liveBaitMaxWait));
+            }
+            else if (fastBite)
+            {
+                // Lempar pas: ikan cepat datang dan pasti menyambar (sekali saja).
+                fastBite = false;
+                yield return new WaitForSeconds(Random.Range(perfectMinWait, perfectMaxWait));
             }
             else
             {

@@ -29,6 +29,11 @@ public class PauseMenuUI : MonoBehaviour
     [SerializeField] private Button settingsButton;
     [SerializeField] private Button quitButton;
 
+    [Header("Ulang Tour (opsional)")]
+    [SerializeField] private Tutorial tutorial;
+    [Tooltip("Tombol Ulang Tour. Redup kalau tur tidak bisa diulang (misal di dermaga atau kail sedang di air)")]
+    [SerializeField] private Button replayTourButton;
+
     [Header("Panel Kontrol")]
     [SerializeField] private Button controlsBackButton;
 
@@ -46,6 +51,14 @@ public class PauseMenuUI : MonoBehaviour
         controlsBackButton.onClick.AddListener(BackToPause);
         confirmNoButton.onClick.AddListener(BackToPause);
         confirmYesButton.onClick.AddListener(pauseMenu.QuitToMenu);
+        if (replayTourButton != null && tutorial != null) replayTourButton.onClick.AddListener(ReplayTour);
+    }
+
+    // Tutup menu Pause dulu, lalu mulai tur dari awal.
+    private void ReplayTour()
+    {
+        pauseMenu.Resume();
+        tutorial.Replay();
     }
 
     private void OnEnable()
@@ -71,6 +84,7 @@ public class PauseMenuUI : MonoBehaviour
     {
         // Tombol pause di HUD redup kalau sedang tidak bisa pause (opsional, boleh kosong jika pakai Esc/P saja).
         if (hudPauseButton != null) hudPauseButton.interactable = pauseMenu.CanPause;
+        if (replayTourButton != null && tutorial != null) replayTourButton.interactable = tutorial.CanReplay;
     }
 
     private void HandlePauseChanged(bool paused)

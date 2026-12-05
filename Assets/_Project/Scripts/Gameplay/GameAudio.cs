@@ -15,6 +15,8 @@ public class GameAudio : MonoBehaviour
     [SerializeField] private LocationController location;
     [Tooltip("(Opsional) Untuk suara buka Box Es")]
     [SerializeField] private IceBox iceBox;
+    [Tooltip("(Opsional) Untuk suara Lempar Pas")]
+    [SerializeField] private PerfectCast perfectCast;
 
     [Header("Musik dan Ambience")]
     [Tooltip("Music_Mancing: diputar selama hari berjalan")]
@@ -56,6 +58,7 @@ public class GameAudio : MonoBehaviour
     [SerializeField] private float tensionInterval = 0.6f;
     [SerializeField] private AudioClip sfxBoxOpen;       // buka Box Es
     [SerializeField] private AudioClip sfxMagribWarning; // peringatan jam 17.00
+    [SerializeField] private AudioClip sfxPerfect;       // lemparan pas di titik ramai
 
     private float tensionTimer;
 
@@ -85,6 +88,7 @@ public class GameAudio : MonoBehaviour
         location.OnPlaceChanged += HandlePlaceChanged;
         dayCycle.OnMagribWarning += HandleMagribWarning;
         if (iceBox != null) iceBox.OnOpenChanged += HandleBoxOpenChanged;
+        if (perfectCast != null) perfectCast.OnPerfect += HandlePerfect;
     }
 
     private void OnDisable()
@@ -113,6 +117,7 @@ public class GameAudio : MonoBehaviour
         location.OnPlaceChanged -= HandlePlaceChanged;
         dayCycle.OnMagribWarning -= HandleMagribWarning;
         if (iceBox != null) iceBox.OnOpenChanged -= HandleBoxOpenChanged;
+        if (perfectCast != null) perfectCast.OnPerfect -= HandlePerfect;
     }
 
     private void Update()
@@ -186,6 +191,7 @@ public class GameAudio : MonoBehaviour
     }
 
     private void HandleMagribWarning() => Sfx(sfxMagribWarning);
+    private void HandlePerfect(float meters) => Sfx(sfxPerfect);
 
     private void HandleBoxOpenChanged(bool open)
     {

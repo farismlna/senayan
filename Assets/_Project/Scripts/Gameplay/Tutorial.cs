@@ -91,6 +91,19 @@ public class Tutorial : MonoBehaviour
         else if (Current == Step.Dock) Finish();
     }
 
+    // Tur bisa diulang dari menu Pause kalau sedang memancing di laut dan kail tidak di air.
+    public bool CanReplay => !IsActive && dayCycle.Current == DayCycle.Phase.Playing
+                             && cast.State == CastController.CastState.Idle && cast.CanCast;
+
+    // Tombol "Ulang Tour" di menu Pause: mulai lagi dari langkah melempar.
+    public void Replay()
+    {
+        if (!CanReplay) return;
+        IsActive = true;
+        dayCycle.TimePaused = true;
+        GoTo(Step.Cast);
+    }
+
     // Tombol Lewati.
     public void Skip()
     {

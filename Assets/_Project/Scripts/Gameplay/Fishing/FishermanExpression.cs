@@ -19,6 +19,10 @@ public class FishermanExpression : MonoBehaviour
     [SerializeField] private Sprite tense;   // EkspresiTegang
     [SerializeField] private Sprite sad;     // EkspresiSedih
     [SerializeField] private Sprite happy;   // EkspresiSenang
+    [Tooltip("(Opsional) Tanda saat lemparan pas, misalnya bintang")]
+    [SerializeField] private Sprite perfect;
+    [Tooltip("(Opsional) Isi supaya tanda Lempar Pas muncul")]
+    [SerializeField] private PerfectCast perfectCast;
 
     [Header("Pengaturan")]
     [Tooltip("Lama ekspresi tampil sebelum memudar (detik)")]
@@ -45,6 +49,7 @@ public class FishermanExpression : MonoBehaviour
         bite.OnFishEscaped += HandleEscaped;
         bite.OnLineSnapped += HandleSad;
         bite.OnFishMissed += HandleSad;
+        if (perfectCast != null) perfectCast.OnPerfect += HandlePerfect;
     }
 
     private void OnDisable()
@@ -55,6 +60,7 @@ public class FishermanExpression : MonoBehaviour
         bite.OnFishEscaped -= HandleEscaped;
         bite.OnLineSnapped -= HandleSad;
         bite.OnFishMissed -= HandleSad;
+        if (perfectCast != null) perfectCast.OnPerfect -= HandlePerfect;
     }
 
     private void Update()
@@ -77,6 +83,7 @@ public class FishermanExpression : MonoBehaviour
 
     private void HandleEscaped(FishData fish) => Show(sad);
     private void HandleSad() => Show(sad);
+    private void HandlePerfect(float meters) => Show(perfect);
 
     // Muncul membal -> goyang -> diam sebentar -> memudar.
     private void Show(Sprite sprite)

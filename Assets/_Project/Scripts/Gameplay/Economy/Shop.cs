@@ -49,8 +49,17 @@ public class Shop : MonoBehaviour
     [SerializeField] private int kuningPrice = 6000;
     [Tooltip("Harga satu set pancing (tidak bisa melebihi stok maksimal)")]
     [SerializeField] private int tacklePrice = 5000;
-    [Tooltip("Harga membuka Zona Laut (sekali beli, permanen)")]
+    [Tooltip("Harga membuka Zona Laut (sekali beli, permanen). Hanya dipakai kalau 'Laut Dari Joran' dimatikan")]
     [SerializeField] private int lautPrice = 50000;
+
+    [Header("Zona Laut")]
+    [Tooltip("Centang: Zona Laut terbuka otomatis saat Joran mencapai level di bawah (baris Zona Laut di toko disembunyikan). Matikan: dibeli di toko seperti dulu")]
+    [SerializeField] private bool lautFromJoran = true;
+    [Tooltip("Level Joran yang membuka Zona Laut")]
+    [SerializeField, Range(1, 3)] private int lautJoranLevel = 2;
+
+    public bool LautFromJoran => lautFromJoran;
+    public int LautJoranLevel => lautJoranLevel;
 
     // Dikirim setelah berhasil membeli: jenis alat dan level barunya.
     public event Action<UpgradeType, int> OnUpgraded;
@@ -121,6 +130,7 @@ public class Shop : MonoBehaviour
         if (!location.IsAtDock || wallet.Money < GetItemPrice(item)) return false;
         if (item == ItemType.SetPancing && tackle.IsFull) return false;
         if (IsSoldOut(item)) return false;
+        if (item == ItemType.ZonaLaut && lautFromJoran) return false; // dibuka lewat Joran, tidak dijual
         return true;
     }
 
@@ -153,7 +163,11 @@ public class Shop : MonoBehaviour
     {
         switch (up.type)
         {
-            case UpgradeType.Joran: cast.SetJoranLevel(up.level); break;
+            case UpgradeType.Joran:
+                cast.SetJoranLevel(up.level);
+                // Joran cukup panjang: Zona Laut ikut terbuka.
+                if (lautFromJoran && up.level >= lautJoranLevel && !location.LautUnlocked) location.UnlockLaut();
+                break;
             case UpgradeType.Kail:  minigame.SetKailLevel(up.level); break;
             case UpgradeType.Senar: minigame.SetSenarLevel(up.level); break;
             case UpgradeType.BoxEs: iceBox.SetLevel(up.level); break;

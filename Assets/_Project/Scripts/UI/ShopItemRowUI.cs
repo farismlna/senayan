@@ -31,6 +31,12 @@ public class ShopItemRowUI : MonoBehaviour
         shop.OnItemBought -= HandleBought;
     }
 
+    private void Start()
+    {
+        // Zona Laut dibuka lewat upgrade Joran: baris jual Zona Laut tidak dipakai.
+        if (item == Shop.ItemType.ZonaLaut && shop.LautFromJoran) gameObject.SetActive(false);
+    }
+
     private void Update()
     {
         bool soldOut = shop.IsSoldOut(item);

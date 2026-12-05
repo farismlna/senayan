@@ -199,3 +199,21 @@ Langit dibuat lewat kode dari warna artist (pagi, siang, sore, magrib) dan berga
 5. Warna dan jam tiap waktu bisa diubah di `Keys`: Pagi 06.00, Siang 10.00, Sore 14.00, Magrib 17.00. Bawah Siang dipasang putih (di contoh artist "0% opacity" tampil putih).
 
 Tes: Play, lalu kecilkan `Day Duration` di DayCycle (misal 30 detik). Warna langit harus berpindah dari biru-kuning ke biru tua-jingga sebelum magrib.
+
+## 9. Fitur baru: alasan Gagal, Lempar Pas, Ulang Tour, Zona Laut lewat Joran
+
+Logikanya sudah terpasang di Main.unity (objek `PerfectCast`, referensi di GameAudio, DepthPanelUI, PauseMenuUI). Yang perlu dibuat tim hanya tampilannya. Semua field di bawah **opsional**; kalau kosong, game tetap jalan.
+
+| Komponen | Field baru | Isi dengan |
+|---|---|---|
+| **EndUI** (layar Gagal) | `Reason Text` | Text kecil di bawah judul. Isinya otomatis "Uang Rp…, minimum setor Rp…". Formatnya bisa diubah di `Lost Reason Format` |
+| **DepthPanelUI** | `Sweet Spot Marker` | Pita oranye di pengukur kedalaman (titik ramai, lihat Figma "02b Lempar Perfect"). Anchor atas-melebar, Pivot Y 0.5, taruh di bawah penanda kail. Posisi dan tingginya diatur otomatis |
+| **PerfectPopUI** (script baru, pasang di objek yang selalu aktif, misal Hud) | `Perfect Cast`, `Popup`, `Label` | Popup "PAS! 18 m" (anak objek). Muncul membal 1 detik saat lemparan pas |
+| **PauseMenuUI** | `Replay Tour Button` | Tombol "Ulang Tour" di panel Istirahat. Redup otomatis kalau sedang di dermaga atau kail di air |
+| **FishermanExpression** (saat dipasang) | `Perfect` + `Perfect Cast` | Gambar bintang di atas kepala dari artist (opsional) |
+
+**Lempar Pas:** di pengukur kedalaman ada titik ramai. Kalau pelampung dilempar tepat di situ, ikan datang 0,5–1,5 detik dan pasti menyambar sekali. Titik ramai pindah setiap dapat tangkapan dan saat pindah zona. Bunyi: UI/26_ui_confirm (slot `Sfx Perfect` di GameAudio). Lebar titik diatur di `Tolerance` pada objek PerfectCast.
+
+**Zona Laut lewat Joran:** Laut terbuka otomatis saat Joran naik ke level 2 (`Laut Joran Level` di Shop). Baris "Zona Laut" di toko disembunyikan otomatis. Sebaiknya teks deskripsi Joran di toko dan teks `Laut Locked Text` di HudUI menyebut "Upgrade Joran untuk membuka Zona Laut" (teks ditulis tim). Untuk kembali ke cara lama: matikan `Laut From Joran` di Shop.
+
+**Catatan bug "magrib langsung Gagal":** ini aturan game, bukan error. Saat magrib, isi box es dijual dulu; kalau uang masih kurang dari minimum setor (hari 1: Rp30.000, hari 2: Rp50.000, hari 3: sisa utang), game langsung ke layar Gagal tanpa layar setoran. `Reason Text` di atas membuat alasannya terlihat pemain.
