@@ -9626,36 +9626,36 @@ MonoBehaviour:
   market: {fileID: 1431359422}
   shop: {fileID: 1431359427}
   location: {fileID: 1431359423}
-  iceBox: {fileID: 0}
+  iceBox: {fileID: 1431359424}
   musicFishing: {fileID: 0}
   musicTitle: {fileID: 0}
-  ambienceWaves: {fileID: 0}
-  sfxCast: {fileID: 0}
-  sfxSplashSmall: {fileID: 0}
-  sfxBite: {fileID: 0}
-  sfxReelIn: {fileID: 0}
-  sfxBarFull: {fileID: 0}
-  sfxNoteHit: {fileID: 0}
-  sfxNoteMiss: {fileID: 0}
-  sfxFishCaught: {fileID: 0}
-  sfxJunk: {fileID: 0}
-  sfxFishEscaped: {fileID: 0}
-  sfxLiveBait: {fileID: 0}
-  sfxLineSnapped: {fileID: 0}
-  sfxCashier: {fileID: 0}
+  ambienceWaves: {fileID: 8300000, guid: 7f6025571676b8248b35496be66051e0, type: 3}
+  sfxCast: {fileID: 8300000, guid: b834663951b8c524fac8395a4c11cf78, type: 3}
+  sfxSplashSmall: {fileID: 8300000, guid: 844436affc407c4428ead752b7008a69, type: 3}
+  sfxBite: {fileID: 8300000, guid: 86057a42e6053774cb89b5ae5f44db96, type: 3}
+  sfxReelIn: {fileID: 8300000, guid: 74bd456fd5f407f4fbaf0ededa461c84, type: 3}
+  sfxBarFull: {fileID: 8300000, guid: e2992e1eac1916c43882ba58cb84f571, type: 3}
+  sfxNoteHit: {fileID: 8300000, guid: 18788d358dedfcc4eb15a75c9ccaa7f4, type: 3}
+  sfxNoteMiss: {fileID: 8300000, guid: 5e6eb99afea71a141b434e692644801f, type: 3}
+  sfxFishCaught: {fileID: 8300000, guid: f88406bc286fb4f4190ba52551037cee, type: 3}
+  sfxJunk: {fileID: 8300000, guid: 09a6bc0b115b3524d93689d1dd8c76f5, type: 3}
+  sfxFishEscaped: {fileID: 8300000, guid: ee68ed85c0666594d99177dbeda4fa22, type: 3}
+  sfxLiveBait: {fileID: 8300000, guid: 8dceecc6a09899b4a8ae74ec32a3dc1a, type: 3}
+  sfxLineSnapped: {fileID: 8300000, guid: 41d62b32f2e39eb43ab58ba81d24cd26, type: 3}
+  sfxCashier: {fileID: 8300000, guid: c4904e6f2f4e6f34da7adf5e61472970, type: 3}
   sfxBoat: {fileID: 0}
   sfxMagrib: {fileID: 0}
   sfxWin: {fileID: 0}
   sfxLose: {fileID: 0}
   sfxCatchByTier:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  sfxLineTension: {fileID: 0}
+  - {fileID: 8300000, guid: f88406bc286fb4f4190ba52551037cee, type: 3}
+  - {fileID: 8300000, guid: 82beb8c4f69d50d459d2ee4602cf070f, type: 3}
+  - {fileID: 8300000, guid: 2b1f36f64120b3d4c84490aec13ad7cc, type: 3}
+  - {fileID: 8300000, guid: ac72797cc1850444abad57a3d93823d9, type: 3}
+  sfxLineTension: {fileID: 8300000, guid: b23cda946bba0c649af1e2b8772a579b, type: 3}
   tensionThreshold: 0.75
   tensionInterval: 0.6
-  sfxBoxOpen: {fileID: 0}
+  sfxBoxOpen: {fileID: 8300000, guid: c8fdf83b9211ec04596b99c2d5239fde, type: 3}
   sfxMagribWarning: {fileID: 0}
 --- !u!4 &630905929
 Transform:
@@ -28180,7 +28180,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 549d5b355bbccfe43b1819c3779ded1a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UiClickSound
-  clickSound: {fileID: 0}
+  clickSound: {fileID: 8300000, guid: 6936c810674d56e459dd9e3d5af27b5c, type: 3}
   volume: 0.8
 --- !u!114 &1992788534
 MonoBehaviour:
