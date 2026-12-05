@@ -46,6 +46,9 @@ public class BiteSystem : MonoBehaviour
     [Tooltip("Waktu tunggu paling lama untuk umpan hidup (detik)")]
     [SerializeField] private float liveBaitMaxWait = 2.5f;
 
+    // Dipanggil LocationController saat pindah zona.
+    public void SetZone(FishData.Zone zone) => currentZone = zone;
+
     public bool IsBiting { get; private set; }
     // Tier ikan yang akan menyambar umpan hidup. 0 = tidak ada umpan hidup.
     public int LiveBaitTier { get; private set; }

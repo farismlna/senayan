@@ -17,6 +17,14 @@ public class HudUI : MonoBehaviour
     [Tooltip("Tombol untuk berlayar ke dermaga")]
     [SerializeField] private Button goDockButton;
 
+    [Header("Pindah Zona")]
+    [SerializeField] private Button zoneButton;
+    [SerializeField] private Text zoneLabel;
+    [Tooltip("Teks tombol (placeholder, boleh diganti tim)")]
+    [SerializeField] private string toLautText = "Ke Zona Laut";
+    [SerializeField] private string toPantaiText = "Ke Zona Pantai";
+    [SerializeField] private string lautLockedText = "Zona Laut terkunci";
+
     [Header("Efek")]
     [Tooltip("Lama angka uang berhitung naik (detik)")]
     [SerializeField] private float moneyCountDuration = 0.6f;
@@ -38,6 +46,7 @@ public class HudUI : MonoBehaviour
         iceBox.OnChanged += HandleBoxChanged;
         iceBox.OnFishRejected += HandleFishRejected;
         goDockButton.onClick.AddListener(location.GoToDock);
+        zoneButton.onClick.AddListener(location.SwitchZone);
     }
 
     private void OnDisable()
@@ -46,6 +55,7 @@ public class HudUI : MonoBehaviour
         iceBox.OnChanged -= HandleBoxChanged;
         iceBox.OnFishRejected -= HandleFishRejected;
         goDockButton.onClick.RemoveListener(location.GoToDock);
+        zoneButton.onClick.RemoveListener(location.SwitchZone);
     }
 
     private void Start()
@@ -61,6 +71,12 @@ public class HudUI : MonoBehaviour
         // Tombol hanya tampil di laut, dan hanya bisa diklik saat kail tidak di air.
         goDockButton.gameObject.SetActive(location.Current == LocationController.Place.Sea);
         goDockButton.interactable = location.CanGoToDock;
+
+        // Tombol pindah zona juga hanya di laut.
+        zoneButton.gameObject.SetActive(location.Current == LocationController.Place.Sea);
+        zoneButton.interactable = location.CanSwitchZone;
+        if (location.CurrentZone == FishData.Zone.Laut) zoneLabel.text = toPantaiText;
+        else zoneLabel.text = location.LautUnlocked ? toLautText : lautLockedText;
     }
 
     private void HandleMoneyChanged(int newMoney)

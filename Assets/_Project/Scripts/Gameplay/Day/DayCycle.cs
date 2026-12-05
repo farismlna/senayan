@@ -46,6 +46,8 @@ public class DayCycle : MonoBehaviour
     private int savedDebt;
     private int[] savedLevels;
     private int[] savedBait;
+    private bool savedLaut;
+    private FishData.Zone savedZone;
 
     private void OnEnable()
     {
@@ -169,6 +171,8 @@ public class DayCycle : MonoBehaviour
         var types = (Shop.UpgradeType[])Enum.GetValues(typeof(Shop.UpgradeType));
         for (int i = 0; i < types.Length; i++) shop.SetLevel(types[i], savedLevels[i]);
         baitBag.SetCounts(savedBait);
+        location.SetLautUnlocked(savedLaut);
+        location.SetZone(savedZone);
         iceBox.TakeAll(); // box es kosong lagi
 
         BeginDay(Day);
@@ -188,5 +192,7 @@ public class DayCycle : MonoBehaviour
         savedLevels = new int[types.Length];
         for (int i = 0; i < types.Length; i++) savedLevels[i] = shop.Get(types[i]).level;
         savedBait = baitBag.GetCounts();
+        savedLaut = location.LautUnlocked;
+        savedZone = location.CurrentZone;
     }
 }

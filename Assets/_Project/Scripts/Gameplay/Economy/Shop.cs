@@ -38,7 +38,7 @@ public class Shop : MonoBehaviour
     };
 
     // Barang habis pakai (bukan upgrade).
-    public enum ItemType { UmpanMerah, UmpanKuning, SetPancing }
+    public enum ItemType { UmpanMerah, UmpanKuning, SetPancing, ZonaLaut }
 
     [Header("Barang Habis Pakai")]
     [SerializeField] private BaitBag baitBag;
@@ -49,6 +49,8 @@ public class Shop : MonoBehaviour
     [SerializeField] private int kuningPrice = 6000;
     [Tooltip("Harga satu set pancing (tidak bisa melebihi stok maksimal)")]
     [SerializeField] private int tacklePrice = 5000;
+    [Tooltip("Harga membuka Zona Laut (sekali beli, permanen)")]
+    [SerializeField] private int lautPrice = 50000;
 
     // Dikirim setelah berhasil membeli: jenis alat dan level barunya.
     public event Action<UpgradeType, int> OnUpgraded;
@@ -94,9 +96,13 @@ public class Shop : MonoBehaviour
         {
             case ItemType.UmpanMerah: return merahPrice;
             case ItemType.UmpanKuning: return kuningPrice;
-            default: return tacklePrice;
+            case ItemType.SetPancing: return tacklePrice;
+            default: return lautPrice;
         }
     }
+
+    // Barang sekali beli yang sudah dibeli (Zona Laut).
+    public bool IsSoldOut(ItemType item) => item == ItemType.ZonaLaut && location.LautUnlocked;
 
     // Jumlah yang sudah dimiliki pemain (untuk ditampilkan di toko).
     public int GetItemOwned(ItemType item)
@@ -105,7 +111,8 @@ public class Shop : MonoBehaviour
         {
             case ItemType.UmpanMerah: return baitBag.Count(BaitBag.BaitType.Merah);
             case ItemType.UmpanKuning: return baitBag.Count(BaitBag.BaitType.Kuning);
-            default: return tackle.Count;
+            case ItemType.SetPancing: return tackle.Count;
+            default: return location.LautUnlocked ? 1 : 0;
         }
     }
 
@@ -113,6 +120,7 @@ public class Shop : MonoBehaviour
     {
         if (!location.IsAtDock || wallet.Money < GetItemPrice(item)) return false;
         if (item == ItemType.SetPancing && tackle.IsFull) return false;
+        if (IsSoldOut(item)) return false;
         return true;
     }
 
@@ -126,6 +134,7 @@ public class Shop : MonoBehaviour
             case ItemType.UmpanMerah: baitBag.Add(BaitBag.BaitType.Merah, 1); break;
             case ItemType.UmpanKuning: baitBag.Add(BaitBag.BaitType.Kuning, 1); break;
             case ItemType.SetPancing: tackle.AddOne(); break;
+            case ItemType.ZonaLaut: location.UnlockLaut(); break;
         }
         Debug.Log($"Beli {item}. Sisa uang {MoneyFormat.ToRupiah(wallet.Money)}");
         OnItemBought?.Invoke(item);

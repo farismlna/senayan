@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 
 // Mengatur posisi pemain: di laut (memancing), sedang berlayar, atau di dermaga (jual dan toko).
+// Laut punya 2 zona: Pantai dan Laut. Zona Laut terkunci sampai dibuka di toko.
 // Berlayar butuh waktu, dan selama tidak di laut pemain tidak bisa melempar.
 public class LocationController : MonoBehaviour
 {
@@ -10,31 +11,66 @@ public class LocationController : MonoBehaviour
 
     [Header("Referensi")]
     [SerializeField] private CastController cast;
+    [Tooltip("Diberi tahu zona sekarang, supaya ikan yang muncul sesuai zona")]
+    [SerializeField] private BiteSystem bite;
 
     [Header("Perjalanan")]
     [Tooltip("Lama perjalanan laut <-> dermaga (detik)")]
     [SerializeField] private float travelTime = 8f;
+    [Tooltip("Lama perjalanan pindah zona Pantai <-> Laut (detik)")]
+    [SerializeField] private float zoneTravelTime = 5f;
+
+    [Header("Zona")]
+    [SerializeField] private FishData.Zone startZone = FishData.Zone.Pantai;
 
     public Place Current { get; private set; } = Place.Sea;
     public bool IsAtDock => Current == Place.Dock;
     public float TravelProgress01 { get; private set; }   // 0 sampai 1 selama berlayar
+    public FishData.Zone CurrentZone { get; private set; }
+    public bool LautUnlocked { get; private set; }
 
     // Boleh ke dermaga hanya saat di laut dan kail tidak sedang di air.
     public bool CanGoToDock => Current == Place.Sea && cast.State == CastController.CastState.Idle;
+    // Pindah zona: syaratnya sama dengan ke dermaga, dan Zona Laut harus sudah dibuka.
+    public bool CanSwitchZone => CanGoToDock && (CurrentZone == FishData.Zone.Laut || LautUnlocked);
 
     public event Action<Place> OnPlaceChanged;
+    public event Action<FishData.Zone> OnZoneChanged;
+
+    private void Start()
+    {
+        SetZone(startZone);
+    }
 
     public void GoToDock()
     {
         if (!CanGoToDock) return;
-        StartCoroutine(Travel(Place.Dock));
+        StartCoroutine(Travel(Place.Dock, travelTime, CurrentZone));
     }
 
+    // Dari dermaga kembali ke zona terakhir.
     public void GoToSea()
     {
         if (Current != Place.Dock) return;
-        StartCoroutine(Travel(Place.Sea));
+        StartCoroutine(Travel(Place.Sea, travelTime, CurrentZone));
     }
+
+    public void SwitchZone()
+    {
+        if (!CanSwitchZone) return;
+        FishData.Zone other = CurrentZone == FishData.Zone.Pantai ? FishData.Zone.Laut : FishData.Zone.Pantai;
+        StartCoroutine(Travel(Place.Sea, zoneTravelTime, other));
+    }
+
+    // Dipanggil toko saat Zona Laut dibeli.
+    public void UnlockLaut()
+    {
+        LautUnlocked = true;
+        Debug.Log("Zona Laut terbuka!");
+    }
+
+    // Untuk "Ulangi hari ini".
+    public void SetLautUnlocked(bool unlocked) => LautUnlocked = unlocked;
 
     // Pindah langsung tanpa berlayar (dipakai saat magrib dan awal hari).
     public void SetPlaceInstant(Place place)
@@ -44,19 +80,29 @@ public class LocationController : MonoBehaviour
         SetPlace(place);
     }
 
-    private IEnumerator Travel(Place destination)
+    // Ganti zona langsung (awal game dan "Ulangi hari ini").
+    public void SetZone(FishData.Zone zone)
+    {
+        CurrentZone = zone;
+        bite.SetZone(zone);
+        Debug.Log($"Zona: {zone}");
+        OnZoneChanged?.Invoke(zone);
+    }
+
+    private IEnumerator Travel(Place destination, float duration, FishData.Zone zone)
     {
         SetPlace(Place.Traveling);
         cast.CanCast = false;
 
         float timer = 0f;
-        while (timer < travelTime)
+        while (timer < duration)
         {
             timer += Time.deltaTime;
-            TravelProgress01 = Mathf.Clamp01(timer / travelTime);
+            TravelProgress01 = Mathf.Clamp01(timer / duration);
             yield return null;
         }
 
+        if (zone != CurrentZone) SetZone(zone);
         cast.CanCast = destination == Place.Sea;
         SetPlace(destination);
     }

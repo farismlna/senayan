@@ -16,6 +16,8 @@ public class ShopItemRowUI : MonoBehaviour
     [SerializeField] private Button buyButton;
     [Tooltip("Teks di dalam tombol beli (harga)")]
     [SerializeField] private Text priceText;
+    [Tooltip("Teks tombol kalau barang sekali beli sudah dibeli (placeholder, boleh diganti tim)")]
+    [SerializeField] private string soldOutLabel = "TERBUKA";
 
     private void OnEnable()
     {
@@ -31,8 +33,10 @@ public class ShopItemRowUI : MonoBehaviour
 
     private void Update()
     {
-        ownedText.text = $"x{shop.GetItemOwned(item)}";
-        priceText.text = MoneyFormat.ToRupiah(shop.GetItemPrice(item));
+        bool soldOut = shop.IsSoldOut(item);
+        // Barang sekali beli (Zona Laut) tidak perlu menampilkan jumlah.
+        ownedText.text = item == Shop.ItemType.ZonaLaut ? "" : $"x{shop.GetItemOwned(item)}";
+        priceText.text = soldOut ? soldOutLabel : MoneyFormat.ToRupiah(shop.GetItemPrice(item));
         buyButton.interactable = shop.CanBuyItem(item);
     }
 
