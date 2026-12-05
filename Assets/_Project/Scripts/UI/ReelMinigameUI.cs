@@ -39,6 +39,10 @@ public class ReelMinigameUI : MonoBehaviour
     [SerializeField] private Color pipOnColor = new Color(1f, 0.8f, 0.2f);
     [SerializeField] private Color pipOffColor = new Color(1f, 1f, 1f, 0.15f);
 
+    [Header("Transisi ke Rhythm")]
+    [Tooltip("Tulisan \"AMBIL!\" yang muncul saat bar penuh. Objeknya boleh nonaktif di awal")]
+    [SerializeField] private RectTransform barFullBanner;
+
     private Vector2 panelPos;
 
     private void Awake()
@@ -49,11 +53,13 @@ public class ReelMinigameUI : MonoBehaviour
     private void OnEnable()
     {
         minigame.OnFishInBoxChanged += HandleFishInBoxChanged;
+        minigame.OnBarFull += HandleBarFull;
     }
 
     private void OnDisable()
     {
         minigame.OnFishInBoxChanged -= HandleFishInBoxChanged;
+        minigame.OnBarFull -= HandleBarFull;
     }
 
     private void Update()
@@ -79,6 +85,26 @@ public class ReelMinigameUI : MonoBehaviour
 
         for (int i = 0; i < tierPips.Length; i++)
             tierPips[i].color = minigame.CurrentFish != null && i < minigame.CurrentFish.tier ? pipOnColor : pipOffColor;
+    }
+
+    // Bar penuh: "AMBIL!" membal masuk, lalu mengecil hilang tepat sebelum fase rhythm.
+    private void HandleBarFull()
+    {
+        if (barFullBanner == null) return;
+
+        GameObject banner = barFullBanner.gameObject;
+        barFullBanner.DOKill();
+        banner.SetActive(true);
+        barFullBanner.localScale = Vector3.zero;
+
+        float hold = Mathf.Max(0f, minigame.RhythmIntroTime - 0.4f);
+        DOTween.Sequence()
+            .Append(barFullBanner.DOScale(1f, 0.25f).SetEase(Ease.OutBack))
+            .AppendInterval(hold)
+            .Append(barFullBanner.DOScale(0f, 0.15f).SetEase(Ease.InBack))
+            .OnComplete(() => banner.SetActive(false))
+            .SetTarget(barFullBanner)
+            .SetLink(banner);
     }
 
     private void HandleFishInBoxChanged(bool inBox)

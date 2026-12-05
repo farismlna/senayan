@@ -53,6 +53,8 @@ public class ReelMinigame : MonoBehaviour
     [SerializeField] private RhythmFinish rhythm;
     [Tooltip("Isi bar setelah gagal di fase rhythm (kembali ke fase ikuti ikan)")]
     [SerializeField, Range(0f, 1f)] private float rhythmFailBar = 0.6f;
+    [Tooltip("Jeda antara bar penuh dan fase rhythm (detik). Saat ini UI menampilkan \"AMBIL!\"")]
+    [SerializeField] private float rhythmIntroTime = 0.8f;
 
     // Dibaca UI.
     public bool IsActive { get; private set; }
@@ -65,6 +67,7 @@ public class ReelMinigame : MonoBehaviour
     public float BoxSize => boxSizePerLevel[Mathf.Clamp(kailLevel - 1, 0, boxSizePerLevel.Length - 1)];
     public bool FishInBox { get; private set; }
     public FishData CurrentFish { get; private set; }
+    public float RhythmIntroTime => rhythmIntroTime;
 
     // Event hasil. BiteSystem mendengarkan ini.
     public event Action<FishData, float> OnCaught;       // ikan + berat
@@ -72,12 +75,15 @@ public class ReelMinigame : MonoBehaviour
     public event Action<FishData> OnLineSnapped;
     // Dikirim saat ikan masuk (true) atau keluar (false) kotak. Untuk efek UI/SFX.
     public event Action<bool> OnFishInBoxChanged;
+    // Dikirim saat bar penuh, sebelum fase rhythm dimulai. Untuk tulisan "AMBIL!" dan SFX.
+    public event Action OnBarFull;
 
     private float weight;
     private float delayTimer;
     private float boxVelocity;
     private float fishTarget;
     private float retargetTimer;
+    private float rhythmIntroTimer;   // hitung mundur jeda sebelum fase rhythm
 
     private void OnEnable()
     {
@@ -105,6 +111,7 @@ public class ReelMinigame : MonoBehaviour
         boxVelocity = 0f;
         FishInBox = true;
         InRhythm = false;
+        rhythmIntroTimer = 0f;
         delayTimer = startDelay;
         IsActive = true;
         Debug.Log($"Tarik! {fish.fishName} (tier {fish.tier}) menyambar");
@@ -112,7 +119,17 @@ public class ReelMinigame : MonoBehaviour
 
     private void Update()
     {
-        if (!IsActive || InRhythm) return; // saat fase rhythm, input diurus RhythmFinish
+        if (!IsActive) return;
+
+        // Jeda "AMBIL!": tunggu sebentar, baru fase rhythm dimulai.
+        if (rhythmIntroTimer > 0f)
+        {
+            rhythmIntroTimer -= Time.deltaTime;
+            if (rhythmIntroTimer <= 0f) rhythm.Begin(CurrentFish.tier);
+            return;
+        }
+
+        if (InRhythm) return; // saat fase rhythm, input diurus RhythmFinish
 
         if (delayTimer > 0f)
         {
@@ -153,9 +170,11 @@ public class ReelMinigame : MonoBehaviour
             Bar = 1f;
             if (rhythm != null)
             {
-                // Ikan sudah di permukaan: penentuan lewat fase rhythm.
+                // Ikan sudah di permukaan: jeda "AMBIL!", lalu penentuan lewat fase rhythm.
                 InRhythm = true;
-                rhythm.Begin(CurrentFish.tier);
+                OnBarFull?.Invoke();
+                if (rhythmIntroTime > 0f) rhythmIntroTimer = rhythmIntroTime;
+                else rhythm.Begin(CurrentFish.tier);
                 return;
             }
             Finish();
