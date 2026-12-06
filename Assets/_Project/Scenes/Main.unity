@@ -21846,7 +21846,13 @@ MonoBehaviour:
     rodPosition: {x: 3.06, y: 4.21}
     hide:
     - {fileID: 902872300}
+  tense:
+    layers: {fileID: 2084278263}
+    sprite: {fileID: 0}
+    rodPosition: {x: 1.81, y: 5.06}
+    hide: []
   castReleaseTime: 0.4
+  tenseTime: 0.8
   annoyedTime: 1.5
   happyTime: 0.9
   putInBoxTime: 1.2

@@ -57,9 +57,12 @@ public class FishermanPose : MonoBehaviour
     [SerializeField] private Pose happy = new Pose();
     [Tooltip("Menaruh ikan ke peti es setelah dapat ikan")]
     [SerializeField] private Pose putInBox = new Pose();
+    [Tooltip("Tegang: sesaat saat ikan menyambar umpan. Kosong = tidak berganti pose")]
+    [SerializeField] private Pose tense = new Pose();
 
     [Header("Lama Pose Sementara (detik)")]
     [SerializeField] private float castReleaseTime = 0.4f;
+    [SerializeField] private float tenseTime = 0.8f;
     [SerializeField] private float annoyedTime = 1.5f;
     [SerializeField] private float happyTime = 0.9f;
     [SerializeField] private float putInBoxTime = 1.2f;
@@ -97,6 +100,7 @@ public class FishermanPose : MonoBehaviour
         bite.OnFishEscaped += HandleEscaped;
         bite.OnLineSnapped += HandleSnapped;
         bite.OnFishMissed += HandleMissed;
+        bite.OnFishBite += HandleBite;
     }
 
     private void OnDisable()
@@ -106,6 +110,7 @@ public class FishermanPose : MonoBehaviour
         bite.OnFishEscaped -= HandleEscaped;
         bite.OnLineSnapped -= HandleSnapped;
         bite.OnFishMissed -= HandleMissed;
+        bite.OnFishBite -= HandleBite;
     }
 
     private void Update()
@@ -172,7 +177,7 @@ public class FishermanPose : MonoBehaviour
 
     private Pose[] AllPoses()
     {
-        return new[] { idle, windUp, castRelease, reeling, reelingAlt, annoyed, sad, happy, putInBox };
+        return new[] { idle, windUp, castRelease, reeling, reelingAlt, annoyed, sad, happy, putInBox, tense };
     }
 
     private void ShowFor(Pose pose, float seconds)
@@ -207,6 +212,12 @@ public class FishermanPose : MonoBehaviour
     private void HandleEscaped(FishData fish) => ShowSad();
     private void HandleSnapped() => ShowSad();
     private void HandleMissed() => ShowFor(annoyed, annoyedTime);
+
+    // Ikan menyambar: tegang sebentar (artist: pakai gambar yang sama dengan Senang).
+    private void HandleBite()
+    {
+        if (tense.HasArt) ShowFor(tense, tenseTime);
+    }
 
     private void ShowSad()
     {

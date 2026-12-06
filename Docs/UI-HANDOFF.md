@@ -159,6 +159,7 @@ Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 192
 | Menarik ikan (bergantian) | Reeling + Reeling Alt | Pose_RollAtas + Pose_RollBawah |
 | Kail disentak terlalu cepat, dapat sampah | Annoyed | Pose_Marah |
 | Ikan lepas, senar putus | Sad | Pose_Sedih |
+| Ikan menyambar umpan (0,8 detik) | Tense | Pose_Senang (keputusan artist: Tegang = gambar Senang) |
 | Dapat ikan → lalu taruh ke peti | Happy → Put In Box | Pose_Senang → Pose_TaruhIkan |
 
 - `Rod Position` tiap pose = ujung joran di gambar. Senar kode (FishingLine) ditarik dari `RodMount/RodPivot/RodTip`, yang dipindah ke titik ini tiap ganti pose. Rotasi joran lewat kode (Rod Back/Flick Angle di CastController) diset 0 karena joran sudah digambar per pose.
@@ -168,7 +169,7 @@ Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 192
 ### Ekspresi → komponen **FishermanExpression** (di objek `Fisherman`)
 - Ekspresi Senang/Sedih/Marah sudah jadi set pose penuh (lihat tabel di atas), jadi slot `Tense`, `Sad`, `Happy` dibiarkan kosong.
 - Slot `Perfect` = `UI_Ikon_Bintang`: bintang muncul di atas kepala saat Lempar Pas (anak objek `ExpressionOverlay`).
-- Kalau nanti artist mengirim ekspresi Tegang, isi slot `Tense`.
+- Ekspresi Tegang memakai pose `Tense` di **FishermanPose** (set Pose_Senang), bukan slot `Tense` di sini.
 
 ### Background, matahari, awan, cipratan — SUDAH TERPASANG
 - `Env_Pantai/BG` = `Env_Pantai_BG` (Sorting Order -10), arah asli dari artist. Nelayan berdiri di karang kiri tengah dan memancing ke kanan.
