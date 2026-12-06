@@ -23,6 +23,8 @@ public class IceBoxUI : MonoBehaviour
     [SerializeField] private RectTransform grid;
     [Tooltip("Ukuran satu kotak grid (pixel, pada resolusi 1920x1080)")]
     [SerializeField] private float cellSize = 100f;
+    [Tooltip("(Opsional) Area tempat grid diletakkan di tengahnya, misalnya bingkai gelap di belakang grid. Kosong = posisi grid tidak diubah")]
+    [SerializeField] private RectTransform centerIn;
     [SerializeField] private Color cellColor = new Color(0.85f, 0.93f, 0.97f, 0.35f);
 
     [Header("Ikan Baru (belum muat)")]
@@ -276,6 +278,7 @@ public class IceBoxUI : MonoBehaviour
 
         builtGridSize = iceBox.GridSize;
         grid.sizeDelta = new Vector2(builtGridSize.x, builtGridSize.y) * cellSize;
+        CenterGrid();
 
         for (int y = 0; y < builtGridSize.y; y++)
         {
@@ -288,6 +291,17 @@ public class IceBoxUI : MonoBehaviour
                 cellViews.Add(cell.gameObject);
             }
         }
+    }
+
+    // Taruh grid di tengah area 'centerIn' (grid membesar saat upgrade, jadi posisinya dihitung ulang).
+    private void CenterGrid()
+    {
+        if (centerIn == null) return;
+        RectTransform parent = (RectTransform)grid.parent;
+        Vector3 center = parent.InverseTransformPoint(centerIn.TransformPoint(centerIn.rect.center));
+        // Pivot grid kiri-atas: geser setengah ukuran ke kiri dan ke atas dari titik tengah.
+        Vector2 half = grid.sizeDelta / 2f;
+        grid.localPosition = new Vector3(center.x - half.x, center.y + half.y, grid.localPosition.z);
     }
 
     private Image CreateFishView(CaughtFish fish)

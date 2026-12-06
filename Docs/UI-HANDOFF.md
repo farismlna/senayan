@@ -190,6 +190,7 @@ Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 192
 - Layer Rod sudah versi **tanpa senar** dari artist. Senar yang terlihat hanya senar kode (FishingLine, putih).
 - Ikon ikan di panel IKUTI IKAN = `UI_Ikon_IkanMisteri` dari artist (field `Fish Image` di ReelMinigameUI dikosongkan supaya gambarnya tidak diganti kode).
 - Panel kedalaman (DepthPanelUI) hanya tampil saat mengatur power (`Only While Charging`), supaya pelampung tidak tertutup saat menunggu.
+- Box Es: latar `UI_BoxEs_Latar` (objek `LatarEs`, anak pertama Grid) mengikuti ukuran grid. `Cell Size` 75, `Cell Color` putih transparan, dan `Center In` = `GridBackdrop` supaya grid selalu di tengah bingkai saat di-upgrade.
 
 ### SFX → komponen **GameAudio** dan **UiClickSound**
 File ada di `Assets/_Project/Audio/SFX/`. Usulan (boleh diganti setelah didengar):
