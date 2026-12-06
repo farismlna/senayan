@@ -2,6 +2,14 @@
 
 Wajib dicantumkan juga di halaman itch.io. Hanya aset **non-AI** (CC0 / public domain / royalty-free).
 
+## Tim Pengembang
+- **Game Designer & UI/UX:** Faris Maulana Al Ba I, Naufal Aqil Nasrullah
+- **Programmer:** Faris Maulana Al Ba I
+- **2D Artist:** Bekhyun Aditya
+- **Audio & Produksi:** Naufal Aqil Nasrullah
+
+## Aset Pihak Ketiga (Non-AI)
+
 | Aset | Jenis | Pembuat | Sumber (URL) | Lisensi |
 |---|---|---|---|---|
 | DOTween | Library kode | Demigiant | https://dotween.demigiant.com | Free |
@@ -20,3 +28,5 @@ Wajib dicantumkan juga di halaman itch.io. Hanya aset **non-AI** (CC0 / public d
 | Win Jingle (SFX Menang) | Sound effect | Fupi | https://opengameart.org/content/win-jingle | CC0 (Public Domain) |
 | Win sound effect (SFX Menang - Alt) | Sound effect | Remaxim / Snabisch | https://opengameart.org/content/win-sound-effect | CC0 (Public Domain) |
 | Game Over - Bad chest SFX (SFX Gagal) | Sound effect | Oiboo | https://opengameart.org/content/game-over-bad-chest-sfx | CC0 (Public Domain) |
+| Background Pegunungan (Organic Flat Summer Background) | Referensi / Vector 2D | Freepik / Magnific | https://www.magnific.com/free-vector/organic-flat-summer-background-videocalls_13722539.htm | Free License (with attribution) |
+| Es Batu (Ice Cube White Background) | Referensi / Vector 2D | Freepik / Magnific | https://www.magnific.com/free-vector/ice-cube-white-background_11701952.htm | Free License (with attribution) |

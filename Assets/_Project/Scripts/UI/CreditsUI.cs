@@ -28,11 +28,19 @@ public class CreditsUI : MonoBehaviour
         "SENAYAN\n" +
         "Gamitech Game Jam 2026\n\n\n" +
         "— TIM PENGEMBANG —\n" +
-        "[Isi Nama Anggota Tim & Peran di Inspector / Copy Editor]\n\n\n" +
-        "— LIBRARY & FONT —\n" +
+        "Game Designer & UI/UX\n" +
+        "Faris Maulana Al Ba I  ·  Naufal Aqil Nasrullah\n\n" +
+        "Programmer\n" +
+        "Faris Maulana Al Ba I\n\n" +
+        "2D Artist\n" +
+        "Bekhyun Aditya\n\n" +
+        "Audio & Produksi\n" +
+        "Naufal Aqil Nasrullah\n\n\n" +
+        "— LIBRARY, FONT & REFERENSI VISUAL —\n" +
         "DOTween — Demigiant\n" +
         "Silkscreen — Jason Kottke (OFL 1.1)\n" +
-        "Pixelify Sans — Stefie Justprince (OFL 1.1)\n\n\n" +
+        "Pixelify Sans — Stefie Justprince (OFL 1.1)\n" +
+        "Background Pegunungan & Es Batu (Vector) — Freepik / Magnific\n\n\n" +
         "— MUSIK & EFEK SUARA (NON-AI) —\n" +
         "Tiny Fishing SFX (01-32) — jedimeisterx\n" +
         "Free Cozy UI SFX — lolurio (CC BY 4.0)\n" +

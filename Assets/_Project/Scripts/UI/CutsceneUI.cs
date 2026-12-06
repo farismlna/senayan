@@ -35,18 +35,27 @@ public class CutsceneUI : MonoBehaviour
 
     [Header("Panel & Kontrol")]
     [SerializeField] private CanvasGroup group;
+    [Tooltip("Tirai hitam penuh untuk jeda transisi fade-out ke hitam saat masuk/keluar adegan Meja Makan di rumah")]
+    [SerializeField] private CanvasGroup transitionCurtain;
     [SerializeField] private Button advanceButton;
     [SerializeField] private Button skipButton;
+    [SerializeField] private GameObject dialogueBox;
     [SerializeField] private GameObject speakerBadge;
     [SerializeField] private Text speakerNameText;
     [SerializeField] private Text dialogueText;
     [SerializeField] private Text promptText;
     [SerializeField] private Text counterText;
+    [Tooltip("Mode Narator layar hitam penuh dengan teks besar di tengah (otomatis aktif saat background = Dark)")]
+    [SerializeField] private GameObject narratorCenterGroup;
+    [SerializeField] private Text narratorCenterText;
+    [SerializeField] private Text narratorPromptText;
 
     [Header("Latar Belakang")]
     [SerializeField] private GameObject pantaiBgGroup;
     [SerializeField] private GameObject lautBgGroup;
     [SerializeField] private Image darkBgImage;
+    [Tooltip("Latar Scroll horizontal (Scroll.png diputar 90°) di belakang ilustrasi Meja Makan")]
+    [SerializeField] private Image scrollBackdropImage;
     [SerializeField] private Image customCgImage;
     [Tooltip("Placeholder teks yang tampil otomatis hanya jika Family Dining CG belum diisi")]
     [SerializeField] private GameObject cgPlaceholderBadge;
@@ -86,6 +95,11 @@ public class CutsceneUI : MonoBehaviour
     private bool transitioning;
     private Vector3 fisherBaseScale = Vector3.one;
     private Vector3 juraganBaseScale = Vector3.one;
+    private bool wasShowingCg;
+    private BgType lastBackground;
+    private bool hasShownFirstSlide;
+    private bool isNarratorMode;
+    private Sequence transitionSeq;
 
     private static readonly Color DimTint = new Color(0.58f, 0.58f, 0.65f, 1f);
 
@@ -127,11 +141,13 @@ public class CutsceneUI : MonoBehaviour
         {
             revealedChars += charsPerSecond * Time.unscaledDeltaTime;
             int count = Mathf.Clamp(Mathf.FloorToInt(revealedChars), 0, fullDialogue.Length);
-            if (dialogueText != null) dialogueText.text = fullDialogue.Substring(0, count);
+            Text activeText = isNarratorMode && narratorCenterText != null ? narratorCenterText : dialogueText;
+            Text activePrompt = isNarratorMode && narratorPromptText != null ? narratorPromptText : promptText;
+            if (activeText != null) activeText.text = fullDialogue.Substring(0, count);
             if (count >= fullDialogue.Length)
             {
                 isTyping = false;
-                if (promptText != null) promptText.text = "Klik / Spasi untuk lanjut ▶";
+                if (activePrompt != null) activePrompt.text = "Klik / Spasi untuk lanjut ▶";
             }
         }
 
@@ -153,11 +169,20 @@ public class CutsceneUI : MonoBehaviour
 
         activeSlides = slides;
         slideIndex = 0;
+        wasShowingCg = false;
+        hasShownFirstSlide = false;
         onCompleteCallback = onFinished;
         IsPlaying = true;
         transitioning = true;
 
-        ShowSlide(0);
+        if (transitionCurtain != null)
+        {
+            transitionCurtain.DOKill();
+            transitionCurtain.alpha = 0f;
+            transitionCurtain.blocksRaycasts = false;
+        }
+
+        ApplySlideVisuals(0);
 
         group.DOKill();
         group.alpha = 0f;
@@ -186,8 +211,10 @@ public class CutsceneUI : MonoBehaviour
         {
             isTyping = false;
             revealedChars = fullDialogue.Length;
-            if (dialogueText != null) dialogueText.text = fullDialogue;
-            if (promptText != null) promptText.text = "Klik / Spasi untuk lanjut ▶";
+            Text activeText = isNarratorMode && narratorCenterText != null ? narratorCenterText : dialogueText;
+            Text activePrompt = isNarratorMode && narratorPromptText != null ? narratorPromptText : promptText;
+            if (activeText != null) activeText.text = fullDialogue;
+            if (activePrompt != null) activePrompt.text = "Klik / Spasi untuk lanjut ▶";
             return;
         }
 
@@ -210,6 +237,13 @@ public class CutsceneUI : MonoBehaviour
     private void Finish()
     {
         transitioning = true;
+        transitionSeq?.Kill();
+        if (transitionCurtain != null)
+        {
+            transitionCurtain.DOKill();
+            transitionCurtain.alpha = 0f;
+            transitionCurtain.blocksRaycasts = false;
+        }
         StopCharacterTweens();
 
         group.DOKill();
@@ -226,6 +260,43 @@ public class CutsceneUI : MonoBehaviour
 
     private void ShowSlide(int index)
     {
+        Slide next = activeSlides[index];
+        // Setiap transisi pindah ke/dari Meja Makan di rumah ATAU pindah ke/dari Layar Hitam Narator:
+        // fade out ke hitam -> jeda sinematik 0.55 detik -> tampilkan adegan baru!
+        bool bgChanged = hasShownFirstSlide && next.background != lastBackground;
+        bool involvesFadeScene = next.background == BgType.FamilyDiningCG || lastBackground == BgType.FamilyDiningCG
+                                 || next.background == BgType.Dark || lastBackground == BgType.Dark;
+        bool needsFadeToBlack = bgChanged && involvesFadeScene && transitionCurtain != null;
+
+        if (!needsFadeToBlack)
+        {
+            ApplySlideVisuals(index);
+            return;
+        }
+
+        transitioning = true;
+        isTyping = false;
+        transitionSeq?.Kill();
+        transitionCurtain.DOKill();
+        transitionCurtain.blocksRaycasts = true;
+
+        transitionSeq = DOTween.Sequence()
+            .Append(transitionCurtain.DOFade(1f, 0.38f).SetEase(Ease.InQuad))
+            .AppendInterval(0.55f)
+            .AppendCallback(() => ApplySlideVisuals(index))
+            .Append(transitionCurtain.DOFade(0f, 0.42f).SetEase(Ease.OutQuad))
+            .OnComplete(() =>
+            {
+                transitionCurtain.blocksRaycasts = false;
+                transitioning = false;
+            })
+            .SetUpdate(true)
+            .SetLink(gameObject);
+    }
+
+    private void ApplySlideVisuals(int index)
+    {
+        hasShownFirstSlide = true;
         Slide s = activeSlides[index];
 
         // 1. Latar belakang + Ken Burns slow zoom untuk CG Meja Makan
@@ -234,6 +305,24 @@ public class CutsceneUI : MonoBehaviour
 
         bool isCg = s.background == BgType.FamilyDiningCG;
         Sprite cgSprite = s.customSprite != null ? s.customSprite : familyDiningCg;
+
+        // Latar Scroll horizontal di belakang ilustrasi Meja Makan (terbuka halus saat pertama masuk scene CG!)
+        if (scrollBackdropImage != null)
+        {
+            scrollBackdropImage.gameObject.SetActive(isCg);
+            if (isCg)
+            {
+                scrollBackdropImage.color = s.bgTint;
+                if (!wasShowingCg)
+                {
+                    RectTransform sRt = scrollBackdropImage.rectTransform;
+                    sRt.DOKill();
+                    sRt.localScale = new Vector3(1f, 0.25f, 1f); // karena rotasi 90°, scale Y = melebar horizontal!
+                    sRt.DOScaleY(1f, 0.45f).SetEase(Ease.OutBack).SetUpdate(true).SetLink(scrollBackdropImage.gameObject);
+                }
+            }
+        }
+
         if (customCgImage != null)
         {
             customCgImage.gameObject.SetActive(isCg && cgSprite != null);
@@ -241,30 +330,41 @@ public class CutsceneUI : MonoBehaviour
             {
                 customCgImage.sprite = cgSprite;
                 customCgImage.color = s.bgTint;
-                RectTransform cgRt = customCgImage.rectTransform;
-                cgRt.DOKill();
-                cgRt.localScale = Vector3.one;
-                cgRt.DOScale(1.07f, 9f).SetEase(Ease.InOutSine).SetUpdate(true).SetLink(customCgImage.gameObject);
+                if (!wasShowingCg)
+                {
+                    RectTransform cgRt = customCgImage.rectTransform;
+                    cgRt.DOKill();
+                    cgRt.localScale = Vector3.one * 0.96f;
+                    cgRt.DOScale(1.04f, 10f).SetEase(Ease.InOutSine).SetUpdate(true).SetLink(customCgImage.gameObject);
+                }
             }
         }
+        wasShowingCg = isCg;
+        lastBackground = s.background;
+        isNarratorMode = s.background == BgType.Dark && narratorCenterGroup != null;
+
         if (cgPlaceholderBadge != null)
         {
             cgPlaceholderBadge.SetActive(isCg && cgSprite == null);
         }
         if (darkBgImage != null)
         {
-            // Untuk latar Dark atau CG yang belum diisi gambarnya, tampilkan latar hangat gelap
-            Color baseDark = isCg ? new Color(0.18f, 0.13f, 0.11f, 1f) : new Color(0.08f, 0.12f, 0.2f, 1f);
-            darkBgImage.color = s.background == BgType.Dark ? baseDark * s.bgTint : baseDark;
+            // Layar Narator = hitam murni; CG = cokelat hangat gelap; lainnya = navy gelap
+            darkBgImage.color = isNarratorMode
+                ? Color.black
+                : (isCg ? new Color(0.18f, 0.13f, 0.11f, 1f) : new Color(0.08f, 0.12f, 0.2f, 1f));
         }
 
         // 2. Karakter Kiri (Fisher) & Kanan (Juragan)
-        ApplyFisher(s.fisherPose, s.speakerSide);
-        ApplyJuragan(s.juraganPose, s.speakerSide);
+        ApplyFisher(isNarratorMode ? FisherPoseType.None : s.fisherPose, s.speakerSide);
+        ApplyJuragan(isNarratorMode ? JuraganPoseType.None : s.juraganPose, s.speakerSide);
 
-        // 3. Nama pembicara, counter, dan teks dialog typewriter
+        // 3. Pisahkan tampilan Mode Narator (teks besar tengah layar hitam) vs Mode Dialog Box bawah
+        if (dialogueBox != null) dialogueBox.SetActive(!isNarratorMode);
+        if (narratorCenterGroup != null) narratorCenterGroup.SetActive(isNarratorMode);
+
         bool hasSpeaker = !string.IsNullOrWhiteSpace(s.speakerName);
-        if (speakerBadge != null) speakerBadge.SetActive(hasSpeaker);
+        if (speakerBadge != null) speakerBadge.SetActive(!isNarratorMode && hasSpeaker);
         if (speakerNameText != null) speakerNameText.text = hasSpeaker ? s.speakerName.ToUpperInvariant() : "";
 
         if (counterText != null) counterText.text = $"{index + 1} / {activeSlides.Length}";
@@ -272,8 +372,11 @@ public class CutsceneUI : MonoBehaviour
         fullDialogue = s.dialogue ?? "";
         revealedChars = 0f;
         isTyping = fullDialogue.Length > 0;
-        if (dialogueText != null) dialogueText.text = "";
-        if (promptText != null) promptText.text = isTyping ? "Klik / Spasi..." : "Klik / Spasi untuk lanjut ▶";
+
+        Text activeText = isNarratorMode && narratorCenterText != null ? narratorCenterText : dialogueText;
+        Text activePrompt = isNarratorMode && narratorPromptText != null ? narratorPromptText : promptText;
+        if (activeText != null) activeText.text = "";
+        if (activePrompt != null) activePrompt.text = isTyping ? "Klik / Spasi..." : "Klik / Spasi untuk lanjut ▶";
     }
 
     private void ApplyFisher(FisherPoseType pose, SpeakerSide speaker)
@@ -337,6 +440,8 @@ public class CutsceneUI : MonoBehaviour
         if (fisherRoot != null) fisherRoot.DOKill();
         if (juraganRoot != null) juraganRoot.DOKill();
         if (customCgImage != null) customCgImage.rectTransform.DOKill();
+        if (scrollBackdropImage != null) scrollBackdropImage.rectTransform.DOKill();
+        wasShowingCg = false;
     }
 
     private void SetVisible(bool visible)

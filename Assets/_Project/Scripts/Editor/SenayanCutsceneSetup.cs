@@ -61,26 +61,33 @@ namespace Senayan.EditorTools
             // 1. Terapkan ekonomi bebas: tanpa bunga & tanpa minimum wajib Hari 1-2 (Hari 3 wajib lunas)
             ApplyFreeStrategyEconomy(dayCycle, debt);
 
-            // 2. Bangun / perbarui CutscenePanel (pertahankan ilustrasi CG & naskah yang sudah diedit tim jika ada!)
+            // 2. Import otomatis CG_MakanBersama.png & CG_Scroll.png sebagai Sprite yang tajam!
+            Sprite diningSprite = LoadOrImportSprite("Assets/_Project/Art/Cutscene/CG_MakanBersama.png", FilterMode.Point);
+            Sprite scrollSprite = LoadOrImportSprite("Assets/_Project/Art/Cutscene/CG_Scroll.png", FilterMode.Bilinear);
+
+            // Pertahankan CG kustom jika sebelumnya sudah diganti manual, selain itu pakai CG_MakanBersama.png!
             CutsceneUI existingCutscene = Object.FindFirstObjectByType<CutsceneUI>(FindObjectsInactive.Include);
-            Sprite preservedDiningCg = null;
-            if (existingCutscene != null)
+            Sprite resolvedDiningCg = diningSprite;
+            if (resolvedDiningCg == null && existingCutscene != null)
             {
                 SerializedObject oldSo = new SerializedObject(existingCutscene);
                 SerializedProperty cgProp = oldSo.FindProperty("familyDiningCg");
-                if (cgProp != null) preservedDiningCg = cgProp.objectReferenceValue as Sprite;
+                if (cgProp != null) resolvedDiningCg = cgProp.objectReferenceValue as Sprite;
             }
-            CutsceneUI cutsceneUI = BuildCutscenePanel(canvas.transform, fontDisplay, fontBody, uiSprite, preservedDiningCg);
+            CutsceneUI cutsceneUI = BuildCutscenePanel(canvas.transform, fontDisplay, fontBody, uiSprite, resolvedDiningCg, scrollSprite);
 
-            // 3. Bangun / perbarui CreditsPanel (pertahankan teks credit jika sudah diedit tim!)
+            // 3. Bangun / perbarui CreditsPanel (selalu pakai daftar nama tim terbaru jika sebelumnya masih placeholder!)
             CreditsUI existingCredits = Object.FindFirstObjectByType<CreditsUI>(FindObjectsInactive.Include);
             string preservedCredits = null;
             if (existingCredits != null)
             {
                 SerializedObject oldCredSo = new SerializedObject(existingCredits);
                 SerializedProperty bodyProp = oldCredSo.FindProperty("creditsBody");
-                if (bodyProp != null && !string.IsNullOrWhiteSpace(bodyProp.stringValue))
+                if (bodyProp != null && !string.IsNullOrWhiteSpace(bodyProp.stringValue)
+                    && !bodyProp.stringValue.Contains("[Isi Nama Anggota Tim"))
+                {
                     preservedCredits = bodyProp.stringValue;
+                }
             }
             CreditsUI creditsUI = BuildCreditsPanel(canvas.transform, fontDisplay, fontBody, uiSprite, preservedCredits);
 
@@ -149,7 +156,22 @@ namespace Senayan.EditorTools
             EditorUtility.SetDirty(dayCycle);
         }
 
-        private static CutsceneUI BuildCutscenePanel(Transform canvasTf, Font fontDisplay, Font fontBody, Sprite uiSprite, Sprite preservedDiningCg)
+        private static Sprite LoadOrImportSprite(string assetPath, FilterMode filterMode)
+        {
+            TextureImporter ti = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (ti != null && (ti.textureType != TextureImporterType.Sprite || ti.filterMode != filterMode))
+            {
+                ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single;
+                ti.alphaIsTransparency = true;
+                ti.filterMode = filterMode;
+                ti.mipmapEnabled = false;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
+        }
+
+        private static CutsceneUI BuildCutscenePanel(Transform canvasTf, Font fontDisplay, Font fontBody, Sprite uiSprite, Sprite resolvedDiningCg, Sprite scrollSprite)
         {
             Transform old = canvasTf.Find("CutscenePanel");
             if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
@@ -179,15 +201,34 @@ namespace Senayan.EditorTools
             GameObject pantaiGroup = BuildEnvBgGroup("PantaiBgGroup", root.transform, ColSkyTop, ColSkyWarm, bgPantai, sunSprite, cld1, 888f);
             GameObject lautGroup   = BuildEnvBgGroup("LautBgGroup",   root.transform, ColSeaTop, ColSeaWarm, bgLaut,   sunSprite, cld2, 920f);
 
-            // 3. CustomCgImage (untuk 1 ilustrasi utama Meja Makan Keluarga + Ken Burns zoom)
+            // 3. Scene Meja Makan Keluarga: Scroll.png HORIZONTAL (diputar 90°) di belakang + Makan Bersama.png di depannya!
             GameObject cgMask = new GameObject("CgViewport", typeof(RectTransform), typeof(RectMask2D));
             Undo.RegisterCreatedObjectUndo(cgMask, "Create CgViewport");
             cgMask.transform.SetParent(root.transform, false);
             StretchFull((RectTransform)cgMask.transform);
 
-            GameObject cgGo = CreateStretchImage("CustomCgImage", cgMask.transform, preservedDiningCg, Color.white);
+            // 3a. Scroll.png diputar 90° menjadi horizontal sebagai bingkai latar meja makan (di atas kotak dialog!)
+            GameObject scrollGo = CreateImage("ScrollBackdrop", cgMask.transform, scrollSprite, Color.white);
+            RectTransform scRt = (RectTransform)scrollGo.transform;
+            scRt.anchorMin = scRt.anchorMax = new Vector2(0.5f, 0.5f);
+            scRt.pivot = new Vector2(0.5f, 0.5f);
+            scRt.anchoredPosition = new Vector2(0f, 134f);
+            scRt.sizeDelta = new Vector2(690f, 1480f); // sebelum rotasi 90° -> tampil 1480x690 horizontal!
+            scRt.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            Image scrollImg = scrollGo.GetComponent<Image>();
+            scrollImg.preserveAspect = false;
+            scrollImg.raycastTarget = false;
+            scrollGo.SetActive(false);
+
+            // 3b. Ilustrasi Makan Bersama.png pas di tengah gulungan horizontal (bebas dari kotak dialog bawah!)
+            GameObject cgGo = CreateImage("CustomCgImage", cgMask.transform, resolvedDiningCg, Color.white);
+            RectTransform cgRt = (RectTransform)cgGo.transform;
+            cgRt.anchorMin = cgRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cgRt.pivot = new Vector2(0.5f, 0.5f);
+            cgRt.anchoredPosition = new Vector2(0f, 128f);
+            cgRt.sizeDelta = new Vector2(1320f, 742f);
             Image cgImg = cgGo.GetComponent<Image>();
-            cgImg.preserveAspect = false;
+            cgImg.preserveAspect = true;
             cgImg.raycastTarget = false;
             cgGo.SetActive(false);
 
@@ -234,8 +275,8 @@ namespace Senayan.EditorTools
             RectTransform dlgRt = (RectTransform)dlgBox.transform;
             dlgRt.anchorMin = dlgRt.anchorMax = new Vector2(0.5f, 0f);
             dlgRt.pivot = new Vector2(0.5f, 0f);
-            dlgRt.anchoredPosition = new Vector2(0f, 64f);
-            dlgRt.sizeDelta = new Vector2(1460f, 212f);
+            dlgRt.anchoredPosition = new Vector2(0f, 44f);
+            dlgRt.sizeDelta = new Vector2(1600f, 268f);
             Image dlgImg = dlgBox.GetComponent<Image>();
             dlgImg.color = ColCream;
             if (uiSprite != null) { dlgImg.sprite = uiSprite; dlgImg.type = Image.Type.Sliced; }
@@ -264,13 +305,13 @@ namespace Senayan.EditorTools
             bRt.anchorMin = bRt.anchorMax = new Vector2(0f, 1f);
             bRt.pivot = new Vector2(0f, 0.5f);
             bRt.anchoredPosition = new Vector2(28f, 4f);
-            bRt.sizeDelta = new Vector2(280f, 48f);
+            bRt.sizeDelta = new Vector2(306f, 54f);
             Image bImg = badge.GetComponent<Image>();
             bImg.color = ColOrange;
             if (uiSprite != null) { bImg.sprite = uiSprite; bImg.type = Image.Type.Sliced; }
             bImg.raycastTarget = false;
             EnsureOutlineAndShadow(badge, ColBrown, 3f, 4f);
-            Text speakerTxt = CreateStretchText("Text", badge.transform, "NARATOR", fontDisplay, 20, ColCream, TextAnchor.MiddleCenter);
+            Text speakerTxt = CreateStretchText("Text", badge.transform, "NARATOR", fontDisplay, 23, ColCream, TextAnchor.MiddleCenter);
             speakerTxt.raycastTarget = false;
 
             // Counter slide (kanan atas dalam kotak dialog)
@@ -280,25 +321,25 @@ namespace Senayan.EditorTools
             RectTransform cntRt = (RectTransform)cntGo.transform;
             cntRt.anchorMin = cntRt.anchorMax = new Vector2(1f, 1f);
             cntRt.pivot = new Vector2(1f, 1f);
-            cntRt.anchoredPosition = new Vector2(-24f, -18f);
-            cntRt.sizeDelta = new Vector2(140f, 30f);
+            cntRt.anchoredPosition = new Vector2(-26f, -18f);
+            cntRt.sizeDelta = new Vector2(160f, 34f);
             Text cntTxt = cntGo.GetComponent<Text>();
-            StyleText(cntTxt, fontDisplay, 16, ColNavy, TextAnchor.MiddleRight);
+            StyleText(cntTxt, fontDisplay, 19, ColNavy, TextAnchor.MiddleRight);
             cntTxt.text = "1 / 3";
             cntTxt.raycastTarget = false;
 
-            // Teks dialog utama
+            // Teks dialog utama (font lebih besar & nyaman dibaca!)
             GameObject txtGo = new GameObject("DialogueText", typeof(RectTransform), typeof(Text));
             Undo.RegisterCreatedObjectUndo(txtGo, "Create DialogueText");
             txtGo.transform.SetParent(dlgBox.transform, false);
             RectTransform txtRt = (RectTransform)txtGo.transform;
             txtRt.anchorMin = Vector2.zero;
             txtRt.anchorMax = Vector2.one;
-            txtRt.offsetMin = new Vector2(36f, 44f);
-            txtRt.offsetMax = new Vector2(-36f, -40f);
+            txtRt.offsetMin = new Vector2(38f, 46f);
+            txtRt.offsetMax = new Vector2(-38f, -44f);
             Text dlgTxt = txtGo.GetComponent<Text>();
-            StyleText(dlgTxt, fontBody, 26, ColBrown, TextAnchor.UpperLeft);
-            dlgTxt.lineSpacing = 1.15f;
+            StyleText(dlgTxt, fontBody, 29, ColBrown, TextAnchor.UpperLeft);
+            dlgTxt.lineSpacing = 1.12f;
             dlgTxt.raycastTarget = false;
 
             // Prompt lanjut di kanan bawah kotak dialog
@@ -308,12 +349,53 @@ namespace Senayan.EditorTools
             RectTransform prRt = (RectTransform)prGo.transform;
             prRt.anchorMin = prRt.anchorMax = new Vector2(1f, 0f);
             prRt.pivot = new Vector2(1f, 0f);
-            prRt.anchoredPosition = new Vector2(-26f, 12f);
-            prRt.sizeDelta = new Vector2(420f, 30f);
+            prRt.anchoredPosition = new Vector2(-28f, 12f);
+            prRt.sizeDelta = new Vector2(460f, 34f);
             Text prTxt = prGo.GetComponent<Text>();
-            StyleText(prTxt, fontBody, 18, ColOrange, TextAnchor.MiddleRight);
+            StyleText(prTxt, fontBody, 21, ColOrange, TextAnchor.MiddleRight);
             prTxt.text = "Klik / Spasi untuk lanjut ▶";
             prTxt.raycastTarget = false;
+
+            // 8a. Mode Narator Layar Hitam Penuh (teks besar di tengah layar sebagai kesimpulan, tanpa kotak dialog!)
+            GameObject narGroup = new GameObject("NarratorCenterGroup", typeof(RectTransform));
+            Undo.RegisterCreatedObjectUndo(narGroup, "Create NarratorCenterGroup");
+            narGroup.transform.SetParent(root.transform, false);
+            StretchFull((RectTransform)narGroup.transform);
+
+            GameObject narTxtGo = new GameObject("NarratorCenterText", typeof(RectTransform), typeof(Text));
+            Undo.RegisterCreatedObjectUndo(narTxtGo, "Create NarratorCenterText");
+            narTxtGo.transform.SetParent(narGroup.transform, false);
+            RectTransform narTxtRt = (RectTransform)narTxtGo.transform;
+            narTxtRt.anchorMin = narTxtRt.anchorMax = new Vector2(0.5f, 0.5f);
+            narTxtRt.pivot = new Vector2(0.5f, 0.5f);
+            narTxtRt.anchoredPosition = new Vector2(0f, 16f);
+            narTxtRt.sizeDelta = new Vector2(1380f, 580f);
+            Text narTxt = narTxtGo.GetComponent<Text>();
+            StyleText(narTxt, fontBody, 36, ColCream, TextAnchor.MiddleCenter);
+            narTxt.lineSpacing = 1.32f;
+            narTxt.raycastTarget = false;
+
+            GameObject narPrGo = new GameObject("NarratorPromptText", typeof(RectTransform), typeof(Text));
+            Undo.RegisterCreatedObjectUndo(narPrGo, "Create NarratorPromptText");
+            narPrGo.transform.SetParent(narGroup.transform, false);
+            RectTransform narPrRt = (RectTransform)narPrGo.transform;
+            narPrRt.anchorMin = narPrRt.anchorMax = new Vector2(0.5f, 0f);
+            narPrRt.pivot = new Vector2(0.5f, 0f);
+            narPrRt.anchoredPosition = new Vector2(0f, 82f);
+            narPrRt.sizeDelta = new Vector2(560f, 40f);
+            Text narPrTxt = narPrGo.GetComponent<Text>();
+            StyleText(narPrTxt, fontBody, 22, ColYellow, TextAnchor.MiddleCenter);
+            narPrTxt.text = "Klik / Spasi untuk lanjut ▶";
+            narPrTxt.raycastTarget = false;
+            narGroup.SetActive(false);
+
+            // 8b. Tirai hitam penuh untuk jeda transisi fade-out ke hitam saat pindah ke/dari Meja Makan di rumah!
+            GameObject curtainGo = CreateStretchImage("TransitionCurtain", root.transform, null, Color.black);
+            CanvasGroup curtainCg = curtainGo.AddComponent<CanvasGroup>();
+            curtainCg.alpha = 0f;
+            curtainCg.interactable = false;
+            curtainCg.blocksRaycasts = false;
+            curtainGo.GetComponent<Image>().raycastTarget = true;
 
             // 9. Tombol Lewati di kanan atas (di depan AdvanceButton agar bisa diklik)
             GameObject skipGo = new GameObject("SkipButton", typeof(RectTransform), typeof(Image), typeof(Button));
@@ -338,19 +420,25 @@ namespace Senayan.EditorTools
             SerializedObject so = new SerializedObject(ui);
             so.Update();
             so.FindProperty("group").objectReferenceValue = cg;
+            so.FindProperty("transitionCurtain").objectReferenceValue = curtainCg;
             so.FindProperty("advanceButton").objectReferenceValue = advBtn;
             so.FindProperty("skipButton").objectReferenceValue = skipBtn;
+            so.FindProperty("dialogueBox").objectReferenceValue = dlgBox;
             so.FindProperty("speakerBadge").objectReferenceValue = badge;
             so.FindProperty("speakerNameText").objectReferenceValue = speakerTxt;
             so.FindProperty("dialogueText").objectReferenceValue = dlgTxt;
             so.FindProperty("promptText").objectReferenceValue = prTxt;
             so.FindProperty("counterText").objectReferenceValue = cntTxt;
+            so.FindProperty("narratorCenterGroup").objectReferenceValue = narGroup;
+            so.FindProperty("narratorCenterText").objectReferenceValue = narTxt;
+            so.FindProperty("narratorPromptText").objectReferenceValue = narPrTxt;
             so.FindProperty("pantaiBgGroup").objectReferenceValue = pantaiGroup;
             so.FindProperty("lautBgGroup").objectReferenceValue = lautGroup;
             so.FindProperty("darkBgImage").objectReferenceValue = darkImg;
+            so.FindProperty("scrollBackdropImage").objectReferenceValue = scrollImg;
             so.FindProperty("customCgImage").objectReferenceValue = cgImg;
             so.FindProperty("cgPlaceholderBadge").objectReferenceValue = cgPh;
-            so.FindProperty("familyDiningCg").objectReferenceValue = preservedDiningCg;
+            so.FindProperty("familyDiningCg").objectReferenceValue = resolvedDiningCg;
             so.FindProperty("fisherRoot").objectReferenceValue = fisherRoot;
             so.FindProperty("fisherDefault").objectReferenceValue = fDefault;
             so.FindProperty("fisherSedih").objectReferenceValue = fSedih;
@@ -361,45 +449,61 @@ namespace Senayan.EditorTools
             so.FindProperty("juraganDefault").objectReferenceValue = jDefault;
             so.FindProperty("juraganSenang").objectReferenceValue = jSenang;
 
-            // Placeholder terstruktur berlabel [Naskah Tim] — siap ditulis ulang oleh tim manusia sesuai aturan Jam!
+            // Naskah final asli tulisan tim (dengan perbaikan kapitalisasi & typo ringan saja!)
             WriteSlides(so.FindProperty("openingSlides"), new[]
             {
+                MakeSlide(CutsceneUI.BgType.Pantai, Color.white, CutsceneUI.FisherPoseType.Sedih, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.LeftFisher, "Pak Asep",
+                    "Haduhhh, semua udah kujual, motor, perhiasan, sampe burung. Tapi cuma nutupin utang doang. Harus gimana lagi ini."),
                 MakeSlide(CutsceneUI.BgType.Pantai, Color.white, CutsceneUI.FisherPoseType.Sedih, CutsceneUI.JuraganPoseType.Default, CutsceneUI.SpeakerSide.RightJuragan, "Juragan",
-                    "[Naskah Tim — Premis Awal 1/3: Juragan menagih utang Rp300.000 dengan batas 3 hari sebelum magrib]"),
-                MakeSlide(CutsceneUI.BgType.Pantai, Color.white, CutsceneUI.FisherPoseType.Default, CutsceneUI.JuraganPoseType.Default, CutsceneUI.SpeakerSide.LeftFisher, "Bapak",
-                    "[Naskah Tim — Premis Awal 2/3: Bapak menyanggupi untuk melaut di Pantai demi melunasi utang & uang sekolah anak]"),
-                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.96f, 0.9f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Narator",
-                    "[Naskah Tim — Premis Awal 3/3: Tekad Bapak untuk pulang sebelum magrib membawa hasil untuk keluarga]"),
+                    "Eh Pak Asep! Ngapain Pak di pantai gini, puanas loh Pak."),
+                MakeSlide(CutsceneUI.BgType.Pantai, Color.white, CutsceneUI.FisherPoseType.Sedih, CutsceneUI.JuraganPoseType.Default, CutsceneUI.SpeakerSide.LeftFisher, "Pak Asep",
+                    "Eh iya Juragan, anak mau masuk sekolah, pemasukan lagi susah..."),
+                MakeSlide(CutsceneUI.BgType.Pantai, Color.white, CutsceneUI.FisherPoseType.Sedih, CutsceneUI.JuraganPoseType.Default, CutsceneUI.SpeakerSide.RightJuragan, "Juragan",
+                    "Waduh, kok bisa sih Pak.."),
+                MakeSlide(CutsceneUI.BgType.Pantai, Color.white, CutsceneUI.FisherPoseType.Sedih, CutsceneUI.JuraganPoseType.Default, CutsceneUI.SpeakerSide.LeftFisher, "Pak Asep",
+                    "Iya nih, lagi ada musibah.."),
+                MakeSlide(CutsceneUI.BgType.Pantai, Color.white, CutsceneUI.FisherPoseType.Default, CutsceneUI.JuraganPoseType.Senang, CutsceneUI.SpeakerSide.RightJuragan, "Juragan",
+                    "Gini aja Pak, Bapak mau kerja sama saya nda? Saya kasbon nih biaya anak Bapak..."),
+                MakeSlide(CutsceneUI.BgType.Pantai, Color.white, CutsceneUI.FisherPoseType.Senang, CutsceneUI.JuraganPoseType.Senang, CutsceneUI.SpeakerSide.LeftFisher, "Pak Asep",
+                    "Waduh boleh banget Juragan! Apa pun saya lakuin deh!!"),
+                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.97f, 0.92f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Pak Asep",
+                    "Dek, Bu, besok Bapak mulai kerja sama Juragan ya. Ibu sama Adek gausah pikirin urusan kita yang lalu. Bapak akan usahakan untuk kalian."),
             });
 
             WriteSlides(so.FindProperty("level1ClearSlides"), new[]
             {
                 MakeSlide(CutsceneUI.BgType.Pantai, Color.white, CutsceneUI.FisherPoseType.Senang, CutsceneUI.JuraganPoseType.Senang, CutsceneUI.SpeakerSide.RightJuragan, "Juragan",
-                    "[Naskah Tim — Lunas Level 1 (1/3): Utang Pantai Rp300.000 lunas, Bapak pulang membawa hasil]"),
-                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.97f, 0.9f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Bapak",
-                    "[Naskah Tim — Lunas Level 1 (2/3): Di meja makan keluarga, Bapak bersyukur uang sekolah anak berhasil dibayar]"),
-                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.95f, 0.88f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Ibu",
-                    "[Naskah Tim — Lunas Level 1 (3/3): Ibu menyampaikan keinginan membuka usaha -> Bapak siap melaut ke Zona Laut (Rp750.000)]"),
+                    "Wahh mantap Pak Asep! Bapak kerjanya sangat telaten!"),
+                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.98f, 0.93f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Pak Asep",
+                    "Alhamdulillah Dek, Bu, Bapak udah bisa bayar sekolah Adek, tadi dikasih bonus juga sama Juragan Ikan Kakap Merah. Kita makan enak hari ini ya!"),
+                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.96f, 0.90f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Ibu",
+                    "Pak, Bapak kan melaut udah 3 hari, Ibu berpikir kayaknya Ibu harus buka usaha deh buat bantu Bapak. Ibu minta modal boleh ya Pak."),
+                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.96f, 0.90f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Pak Asep",
+                    "Bapak usahakan ya Bu..."),
+                MakeSlide(CutsceneUI.BgType.Laut, Color.white, CutsceneUI.FisherPoseType.Default, CutsceneUI.JuraganPoseType.Senang, CutsceneUI.SpeakerSide.RightJuragan, "Juragan",
+                    "Eh Pak Asep! Udah siap melaut hari ini Pak? Hati-hati ya Pak. Saya tunggu hasilnya!"),
             });
 
             WriteSlides(so.FindProperty("level2WonSlides"), new[]
             {
-                MakeSlide(CutsceneUI.BgType.Laut, Color.white, CutsceneUI.FisherPoseType.Senang, CutsceneUI.JuraganPoseType.Senang, CutsceneUI.SpeakerSide.LeftFisher, "Bapak",
-                    "[Naskah Tim — Lunas Level 2 (1/3): Utang Zona Laut Rp750.000 akhirnya lunas setelah 3 hari berjuang]"),
-                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.98f, 0.92f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Bapak & Ibu",
-                    "[Naskah Tim — Lunas Level 2 (2/3): Bapak pulang ke meja makan keluarga dan berhasil membiayai usaha Ibu]"),
-                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.96f, 0.86f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Narator",
-                    "[Naskah Tim — Lunas Level 2 (3/3): Kalimat penutup hangat keluarga sebelum Credit Scene dimulai]"),
+                MakeSlide(CutsceneUI.BgType.Laut, Color.white, CutsceneUI.FisherPoseType.Senang, CutsceneUI.JuraganPoseType.Senang, CutsceneUI.SpeakerSide.RightJuragan, "Juragan",
+                    "Wahh mantap Pak Asep!! Ikannya segar-segar! Andai saya punya pekerja kayak Bapak setiap hari!"),
+                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.98f, 0.93f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Ibu",
+                    "Terima kasih banyak ya Pak... Ekonomi kita mulai membaik, semoga kejadian sebelumnya tidak terulang.."),
+                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.98f, 0.93f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Pak Asep",
+                    "Pasti Bu, Bapak menyesal... Bapak gabakal ngulangin lagi..."),
+                MakeSlide(CutsceneUI.BgType.Dark, Color.black, CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Narator",
+                    "Pak Asep kalah jiwa dan raga. Utang melilit, keluarga kecewa, namun ia tidak lari. Kesempatan yang diberikan Juragan menjadi semangat yang membara di dalam diri Pak Asep. Kerja keras yang Pak Asep berikan dapat membawa kesejahteraan keluarganya kembali. Pak Asep menang bukan karena ia jatuh, ia menang karena ia dapat bangkit."),
             });
 
             WriteSlides(so.FindProperty("lostSlides"), new[]
             {
-                MakeSlide(CutsceneUI.BgType.Pantai, new Color(0.95f, 0.85f, 0.82f, 1f), CutsceneUI.FisherPoseType.Sedih, CutsceneUI.JuraganPoseType.Default, CutsceneUI.SpeakerSide.LeftFisher, "Bapak",
-                    "[Naskah Tim — Gagal Hari 3 (1/3): Bapak murung karena uang belum cukup melunasi setoran akhir]"),
-                MakeSlide(CutsceneUI.BgType.Pantai, new Color(0.95f, 0.88f, 0.84f, 1f), CutsceneUI.FisherPoseType.Default, CutsceneUI.JuraganPoseType.Senang, CutsceneUI.SpeakerSide.RightJuragan, "Juragan",
-                    "[Naskah Tim — Gagal Hari 3 (2/3): Meski gagal setoran, Juragan tetap membolehkan Bapak membawa pulang ikan hasil pancingannya]"),
-                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.88f, 0.78f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Narator",
-                    "[Naskah Tim — Gagal Hari 3 (3/3): Lose to Win — walau gagal melunasi utang, malam itu mereka tetap makan hangat bersama hasil pancingan Bapak]"),
+                MakeSlide(CutsceneUI.BgType.Pantai, new Color(0.95f, 0.86f, 0.82f, 1f), CutsceneUI.FisherPoseType.Sedih, CutsceneUI.JuraganPoseType.Default, CutsceneUI.SpeakerSide.LeftFisher, "Pak Asep",
+                    "Maaf ya Pak, Asep gagal ngejar setoran. Besok boleh Asep tebus ga Pak?"),
+                MakeSlide(CutsceneUI.BgType.Pantai, new Color(0.96f, 0.90f, 0.85f, 1f), CutsceneUI.FisherPoseType.Default, CutsceneUI.JuraganPoseType.Senang, CutsceneUI.SpeakerSide.RightJuragan, "Juragan",
+                    "Bapak kasih kesempatan satu hari lagi ya Sep. Sekarang kamu pulang dulu aja, bawa ikannya, makan sama keluargamu."),
+                MakeSlide(CutsceneUI.BgType.FamilyDiningCG, new Color(1f, 0.90f, 0.82f, 1f), CutsceneUI.FisherPoseType.None, CutsceneUI.JuraganPoseType.None, CutsceneUI.SpeakerSide.Narrator, "Pak Asep",
+                    "Dek, Bu, Bapak izin buat mancing lagi ya buat lunasin setoran Juragan. Hari ini Bapak belom bisa nyampe target yang Juragan mau soalnya..."),
             });
 
             so.ApplyModifiedProperties();
