@@ -150,7 +150,7 @@ Bagian ini bukan UI, tapi sama-sama perlu drag di `Main.unity`. Kerjakan oleh si
 
 ### Pose nelayan → komponen **FishermanPose** (di objek `Fisherman`) — SUDAH TERPASANG
 Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 1920x1080, PPU 108). Di scene:
-`Fisherman` (posisi = kaki, di atas batu) → `Visual` → `Pose_Default`, `Pose_AncangAncang`, `Pose_RollAtas`, `Pose_RollBawah`, `Pose_Marah`, `Pose_Sedih`, `Pose_Senang`, `Pose_TaruhIkan`. Tiap set berisi lapisan Rod (order 10), Body (11), ArmReel (12), HandGrip (13), Simbol/Awan (14), Icebox (15).
+`Fisherman` (posisi = kaki, berdiri di karang kiri tengah; Scale 0.55 supaya muat di karang) → `Visual` → `Pose_Default`, `Pose_AncangAncang`, `Pose_RollAtas`, `Pose_RollBawah`, `Pose_Marah`, `Pose_Sedih`, `Pose_Senang`, `Pose_TaruhIkan`. Tiap set berisi lapisan Rod (order 10), Body (11), ArmReel (12), HandGrip (13), Simbol/Awan (14), Icebox (15).
 
 | Momen | Slot | Set |
 |---|---|---|
@@ -171,10 +171,10 @@ Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 192
 - Kalau nanti artist mengirim ekspresi Tegang, isi slot `Tense`.
 
 ### Background, matahari, awan, cipratan — SUDAH TERPASANG
-- `Env_Pantai/BG` = `Env_Pantai_BG` (Sorting Order -10), **dibalik horizontal** (Flip X) supaya tumpukan batu ada di kiri dan nelayan menghadap laut ke kanan.
+- `Env_Pantai/BG` = `Env_Pantai_BG` (Sorting Order -10), arah asli dari artist. Nelayan berdiri di karang kiri tengah dan memancing ke kanan.
 - `Env_Laut/BG` = gambar yang sama, sedikit lebih gelap, **sementara** sampai BG Zona Laut dari artist ada.
 - `Env_Langit` = matahari (-16) dan 3 awan (-15/-14), ikut diwarnai SkyTint.
-- Titik air pelampung: `NearWaterPoint` (-0.3, -1.0), `FarWaterPoint` (7.0, -0.5).
+- Titik air pelampung: `NearWaterPoint` (-2.96, -1.0) di kanan karang, `FarWaterPoint` (7.4, -0.45) dekat cakrawala.
 - `SplashFx` = `FX_Cipratan` di posisi pelampung saat pelampung jatuh, ikan menyambar, dan ikan ditarik keluar.
 - Layer Rod dari artist masih berisi gambar senar. Saat kail di air, senar gambar dan senar kode tampil bersamaan. Kalau artist mengirim Rod **tanpa senar**, cukup timpa file PNG-nya (nama sama). Posisinya mungkin perlu digeser sedikit kalau ukuran crop berubah.
 
