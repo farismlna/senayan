@@ -17,7 +17,8 @@ public class Tutorial : MonoBehaviour
         OpenBox,     // tekan I
         UseBox,      // atur ikan, lalu tutup box
         Dock,        // info dermaga dan setoran (tombol Lanjut)
-        Done
+        Done,
+        LiveBaitHint // BUKAN bagian tour: petunjuk sekali-muncul saat umpan hidup pertama kali terjadi (lempar ulang)
     }
 
     [Header("Sumber Event")]
@@ -34,11 +35,15 @@ public class Tutorial : MonoBehaviour
 
     // static: tetap ingat walau scene dimuat ulang lewat "Main lagi".
     private static bool finishedThisSession;
+    // static: petunjuk umpan hidup cukup sekali per sesi main.
+    private static bool liveBaitHintShown;
 
     public bool IsActive { get; private set; }
     public Step Current { get; private set; } = Step.Done;
     // Langkah info ditutup dengan tombol Lanjut, bukan dengan aksi di game.
-    public bool NeedsNextButton => Current == Step.LiveBait || Current == Step.Dock;
+    public bool NeedsNextButton => Current == Step.LiveBait || Current == Step.Dock || Current == Step.LiveBaitHint;
+    // Petunjuk umpan hidup sedang tampil (di luar tour).
+    public bool IsShowingHint => Current == Step.LiveBaitHint;
 
     public event Action<Step> OnStepChanged;
 
@@ -52,7 +57,7 @@ public class Tutorial : MonoBehaviour
         bite.OnFishHooked += HandleHooked;
         bite.OnFishCaught += HandleFightEnded;
         bite.OnFishEscaped += HandleEscaped;
-        bite.OnLiveBait += HandleEscaped;
+        bite.OnLiveBait += HandleLiveBait;
         bite.OnLineSnapped += HandleSnapped;
         minigame.OnBarFull += HandleBarFull;
         rhythm.OnFailed += HandleRhythmFailed;
@@ -69,7 +74,7 @@ public class Tutorial : MonoBehaviour
         bite.OnFishHooked -= HandleHooked;
         bite.OnFishCaught -= HandleFightEnded;
         bite.OnFishEscaped -= HandleEscaped;
-        bite.OnLiveBait -= HandleEscaped;
+        bite.OnLiveBait -= HandleLiveBait;
         bite.OnLineSnapped -= HandleSnapped;
         minigame.OnBarFull -= HandleBarFull;
         rhythm.OnFailed -= HandleRhythmFailed;
@@ -89,6 +94,7 @@ public class Tutorial : MonoBehaviour
     {
         if (Current == Step.LiveBait) GoTo(Step.OpenBox);
         else if (Current == Step.Dock) Finish();
+        else if (Current == Step.LiveBaitHint) HideHint();
     }
 
     // Tur bisa diulang dari menu Pause kalau sedang memancing di laut dan kail tidak di air.
@@ -108,6 +114,30 @@ public class Tutorial : MonoBehaviour
     public void Skip()
     {
         if (IsActive) Finish();
+        else if (IsShowingHint) HideHint();
+    }
+
+    // Umpan hidup: di dalam tour = langkah info Umpan Hidup seperti biasa.
+    // Di luar tour = petunjuk lempar ulang, sekali per sesi main.
+    private void HandleLiveBait(FishData fish)
+    {
+        if (IsActive)
+        {
+            if (Current == Step.Hook || Current == Step.Reel || Current == Step.Rhythm) liveBaitHintShown = true;
+            HandleEscaped(fish);
+            return;
+        }
+        if (liveBaitHintShown || !enableTutorial) return;
+        liveBaitHintShown = true;
+        dayCycle.TimePaused = true;
+        GoTo(Step.LiveBaitHint);
+    }
+
+    // Tutup petunjuk umpan hidup dan jalankan waktu lagi.
+    private void HideHint()
+    {
+        dayCycle.TimePaused = false;
+        GoTo(Step.Done);
     }
 
     private void Finish()
@@ -131,7 +161,11 @@ public class Tutorial : MonoBehaviour
         if (Array.IndexOf(from, Current) >= 0) GoTo(to);
     }
 
-    private void HandleBobberLanded(float depth) => Advance(Step.WaitBite, Step.Cast);
+    private void HandleBobberLanded(float depth)
+    {
+        if (IsShowingHint) HideHint(); // pemain sudah melempar ulang: petunjuk tidak diperlukan lagi
+        Advance(Step.WaitBite, Step.Cast);
+    }
     // Kail digulung sebelum ada ikan: ulangi dari melempar.
     private void HandleReeledIn() => Advance(Step.Cast, Step.WaitBite, Step.Hook);
     private void HandleBite() => Advance(Step.Hook, Step.WaitBite);

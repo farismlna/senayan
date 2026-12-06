@@ -99,7 +99,12 @@ public class TutorialUI : MonoBehaviour
         nextButton.gameObject.SetActive(tutorial.NeedsNextButton);
         // Urutan enum Step = urutan langkah; Done adalah sesudah langkah terakhir.
         if (stepCounterText != null)
-            stepCounterText.text = string.Format(stepCounterFormat, (int)step + 1, (int)Tutorial.Step.Done);
+        {
+            // Petunjuk di luar tour (sesudah Done) tidak memakai penghitung langkah.
+            bool inTour = step < Tutorial.Step.Done;
+            stepCounterText.gameObject.SetActive(inTour);
+            if (inTour) stepCounterText.text = string.Format(stepCounterFormat, (int)step + 1, (int)Tutorial.Step.Done);
+        }
 
         // Panel membal tiap ganti langkah supaya pemain sadar ada instruksi baru.
         SetVisible(true);

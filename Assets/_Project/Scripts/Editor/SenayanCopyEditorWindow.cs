@@ -34,6 +34,7 @@ namespace Senayan.EditorTools
             { Tutorial.Step.OpenBox,  "Otomatis maju saat pemain membuka Box Es (I)" },
             { Tutorial.Step.UseBox,   "Otomatis maju saat pemain menutup Box Es" },
             { Tutorial.Step.Dock,     "Maju lewat tombol LANJUT (Tour selesai, waktu mulai jalan)" },
+            { Tutorial.Step.LiveBaitHint, "Di luar tour: muncul sekali saat umpan hidup pertama. Tutup lewat LANJUT atau saat pemain melempar ulang" },
         };
 
         private struct FieldSpec
