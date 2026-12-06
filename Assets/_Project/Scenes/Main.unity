@@ -22546,7 +22546,7 @@ MonoBehaviour:
   credits: {fileID: 719012961}
   wonTitle: UTANG LUNAS!
   levelClearTitle: LUNAS!
-  levelClearReason: '[Placeholder] Lanjut ke Zona Laut'
+  levelClearReason: Lanjut ke Zona Laut
   finalWonReason: Semua utang lunas! Tekan Lanjut untuk melihat akhir cerita.
   lostTitle: GAGAL SETOR
   lostReasonFormat: Uang {0}, minimum setor {1}
@@ -30397,6 +30397,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1387800234}
   m_CullTransparentMesh: 1
+--- !u!1 &1394727096
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1394727097}
+  m_Layer: 0
+  m_Name: SunSpot_Pantai
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1394727097
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394727096}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.125, y: 0.838, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1431359426}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1399113261
 GameObject:
   m_ObjectHideFlags: 0
@@ -31261,7 +31292,9 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1394727097}
+  - {fileID: 1441908368}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1431359427
@@ -31322,16 +31355,19 @@ MonoBehaviour:
   - {fileID: 597958853}
   - {fileID: 946964020}
   - {fileID: 902872302}
+  - {fileID: 1001500321}
   pantaiSpots:
   - {fileID: 2040383729}
   - {fileID: 268379625}
   - {fileID: 934618338}
   - {fileID: 1799402168}
+  - {fileID: 1394727097}
   lautSpots:
   - {fileID: 1230906763}
   - {fileID: 1843987330}
   - {fileID: 214503310}
   - {fileID: 489595180}
+  - {fileID: 1441908368}
 --- !u!1 &1432773949
 GameObject:
   m_ObjectHideFlags: 0
@@ -31662,6 +31698,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1437083810}
   m_CullTransparentMesh: 1
+--- !u!1 &1441908367
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1441908368}
+  m_Layer: 0
+  m_Name: SunSpot_Laut
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1441908368
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1441908367}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.125, y: 2.8750372, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1431359426}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1444151327
 GameObject:
   m_ObjectHideFlags: 0
