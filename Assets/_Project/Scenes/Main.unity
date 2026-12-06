@@ -4269,7 +4269,7 @@ MonoBehaviour:
   cast: {fileID: 162680711}
   startMerah: 3
   startKuning: 0
-  merahTiers: {x: 1, y: 2}
+  merahTiers: {x: 1, y: 4}
   kuningTiers: {x: 2, y: 4}
 --- !u!114 &162680717
 MonoBehaviour:
@@ -17955,9 +17955,10 @@ MonoBehaviour:
     pointerSide: 3
     hidePanel: 0
   - step: 14
-    text: Waduh dapat sampah hahaha, gapapa mengurangi pencemaran lingkungan
-    highlightTarget: {fileID: 0}
-    panelPosition: {x: 0, y: 120}
+    text: 'Waduh dapat sampah hahaha, gapapa mengurangi pencemaran lingkungan! Tips:
+      pakai Umpan Merah (tombol 2) biar tidak dapat sampah!'
+    highlightTarget: {fileID: 1877528845}
+    panelPosition: {x: -520, y: -305}
     pointerSide: 3
     hidePanel: 0
   - step: 15
@@ -30554,6 +30555,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FishingLine
   rodTip: {fileID: 36514183}
   bobber: {fileID: 1409021140}
+  bobberAttach: {x: 0, y: 0.255}
 --- !u!120 &1399300332
 LineRenderer:
   serializedVersion: 3
@@ -32275,7 +32277,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Klik tombol Mulai Melaut untuk masuk ke Dermaga
+  m_Text: Klik tombol Mulai Melaut untuk memulai cerita
 --- !u!222 &1463645929
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -39276,6 +39278,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BaitHudUI
   baitBag: {fileID: 162680716}
   tackle: {fileID: 162680715}
+  bite: {fileID: 162680713}
   baitButtons:
   - {fileID: 1195224499}
   - {fileID: 1853408589}

@@ -33,8 +33,9 @@ public class ShopItemRowUI : MonoBehaviour
 
     private void Start()
     {
-        // Zona Laut dibuka lewat upgrade Joran: baris jual Zona Laut tidak dipakai.
+        // Zona Laut dibuka lewat upgrade Joran & Umpan Kuning diganti indikator buff Umpan Hidup: sembunyikan keduanya di toko!
         if (item == Shop.ItemType.ZonaLaut && shop.LautFromJoran) gameObject.SetActive(false);
+        if (item == Shop.ItemType.UmpanKuning) gameObject.SetActive(false);
     }
 
     private void Update()

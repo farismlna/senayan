@@ -17,9 +17,9 @@ public class BaitBag : MonoBehaviour
     [SerializeField] private int startKuning = 0;
 
     [Header("Tier Ikan yang Ditarik Umpan")]
-    [Tooltip("Umpan merah: tier minimal dan maksimal")]
-    [SerializeField] private Vector2Int merahTiers = new Vector2Int(1, 2);
-    [Tooltip("Umpan kuning: tier minimal dan maksimal")]
+    [Tooltip("Umpan merah: menarik semua tier (1-4) di kedalaman pilihan & 100% anti-sampah")]
+    [SerializeField] private Vector2Int merahTiers = new Vector2Int(1, 4);
+    [Tooltip("(Tidak dipakai lagi — slot kuning sekarang menjadi indikator buff Umpan Hidup)")]
     [SerializeField] private Vector2Int kuningTiers = new Vector2Int(2, 4);
 
     public BaitType Selected { get; private set; } = BaitType.None;
@@ -43,7 +43,6 @@ public class BaitBag : MonoBehaviour
         if (kb == null) return;
         if (kb.digit1Key.wasPressedThisFrame) Select(BaitType.None);
         if (kb.digit2Key.wasPressedThisFrame) Select(BaitType.Merah);
-        if (kb.digit3Key.wasPressedThisFrame) Select(BaitType.Kuning);
     }
 
     public int Count(BaitType type) => type == BaitType.None ? 0 : counts[(int)type];
@@ -51,6 +50,8 @@ public class BaitBag : MonoBehaviour
     public void Select(BaitType type)
     {
         if (!CanChange) return;
+        // Umpan Kuning dihilangkan (diganti indikator stack buff Umpan Hidup) — hanya Tanpa & Merah!
+        if (type == BaitType.Kuning) return;
         if (type != BaitType.None && Count(type) <= 0) return; // stok habis
         Selected = type;
         OnChanged?.Invoke();

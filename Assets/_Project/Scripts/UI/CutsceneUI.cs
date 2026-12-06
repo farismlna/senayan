@@ -174,6 +174,8 @@ public class CutsceneUI : MonoBehaviour
         onCompleteCallback = onFinished;
         IsPlaying = true;
         transitioning = true;
+        // Jangan timpa SFX gagal dengan musik pada Cutscene Gagal (Lost)!
+        if (id != StoryId.Lost) GameAudio.PlayStoryMusic();
 
         if (transitionCurtain != null)
         {

@@ -96,7 +96,10 @@ public class DayHudUI : MonoBehaviour
 
     private void HandleDayStarted(int day)
     {
-        dayText.text = $"HARI {day}/{dayCycle.TotalDays}";
+        string zoneTag = dayCycle.LevelCount > 1
+            ? (dayCycle.LevelIndex == 0 ? " · PANTAI" : " · LAUT")
+            : "";
+        dayText.text = $"HARI {day}/{dayCycle.TotalDays}{zoneTag}";
         dayText.transform.DOKill(true);
         dayText.transform.DOPunchScale(Vector3.one * 0.2f, 0.35f, 6).SetLink(dayText.gameObject);
     }

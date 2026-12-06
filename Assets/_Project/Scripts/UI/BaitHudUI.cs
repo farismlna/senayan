@@ -10,12 +10,14 @@ public class BaitHudUI : MonoBehaviour
     [Header("Sumber Data")]
     [SerializeField] private BaitBag baitBag;
     [SerializeField] private TackleStock tackle;
+    [Tooltip("(Opsional, otomatis dicari) Untuk menampilkan indikator stack buff Umpan Hidup di slot ke-3")]
+    [SerializeField] private BiteSystem bite;
 
-    [Header("Tombol Umpan (urutan: Tanpa, Merah, Kuning)")]
+    [Header("Tombol Umpan (0 = Tanpa, 1 = Merah, 2 = Indikator Buff Umpan Hidup)")]
     [SerializeField] private Button[] baitButtons;
     [SerializeField] private Text[] baitLabels;
-    [Tooltip("Nama tiap umpan di tombol (placeholder, boleh diganti tim)")]
-    [SerializeField] private string[] baitNames = { "Tanpa", "Merah", "Kuning" };
+    [Tooltip("Nama tiap slot di HUD")]
+    [SerializeField] private string[] baitNames = { "Tanpa", "Merah", "Buff" };
     [Tooltip("Ukuran tombol umpan yang sedang dipilih")]
     [SerializeField] private float selectedScale = 1.15f;
 
@@ -25,13 +27,30 @@ public class BaitHudUI : MonoBehaviour
     [SerializeField] private string tackleLabel = "Set pancing";
 
     private BaitBag.BaitType shownSelected = (BaitBag.BaitType)(-1);
+    private int shownLiveBaitTier = -1;
+    private static readonly Color ColBuffActiveBg = new Color(0.965f, 0.788f, 0.431f, 1f);   // #F6C96E emas menyala
+    private static readonly Color ColBuffIdleBg   = new Color(0.141f, 0.196f, 0.282f, 0.9f); // #243248 navy redup
+    private static readonly Color ColBuffActiveFg = new Color(0.231f, 0.169f, 0.137f, 1f);   // #3B2B23 cokelat tajam
+    private static readonly Color ColBuffIdleFg   = new Color(0.75f, 0.78f, 0.84f, 0.85f);
+
+    private void Awake()
+    {
+        if (bite == null) bite = FindFirstObjectByType<BiteSystem>();
+        // Slot ke-3 adalah indikator status buff (bukan tombol): matikan Button agar warna emas menyala tidak pudar jadi abu-abu!
+        if (baitButtons != null && baitButtons.Length > 2 && baitButtons[2] != null)
+        {
+            baitButtons[2].transition = Selectable.Transition.None;
+            baitButtons[2].enabled = false;
+        }
+    }
 
     private void OnEnable()
     {
-        // Tombol ke-i memilih umpan ke-i (urutan sama dengan enum BaitType).
+        // Hanya slot 0 (Tanpa) & 1 (Merah) yang jadi tombol pilih umpan; slot 2 = indikator buff Umpan Hidup!
         for (int i = 0; i < baitButtons.Length; i++)
         {
             BaitBag.BaitType type = (BaitBag.BaitType)i;
+            if (type == BaitBag.BaitType.Kuning) continue;
             baitButtons[i].onClick.AddListener(() => baitBag.Select(type));
         }
         tackle.OnChanged += HandleTackleChanged;
@@ -50,20 +69,47 @@ public class BaitHudUI : MonoBehaviour
 
     private void Update()
     {
+        int liveTier = bite != null ? bite.LiveBaitTier : 0;
+
         for (int i = 0; i < baitButtons.Length; i++)
         {
             var type = (BaitBag.BaitType)i;
+            if (type == BaitBag.BaitType.Kuning)
+            {
+                // Slot ke-3 = Indikator Stack Buff Umpan Hidup (tetap bertulis "Kuning x0 / x1 / x2 / x3", bukan tombol beli/pilih!)
+                bool active = liveTier > 0;
+                int stackLevel = Mathf.Max(0, liveTier - 1); // T2 = x1, T3 = x2, T4 = x3!
+                baitButtons[i].interactable = false;
+                baitLabels[i].text = $"Kuning x{stackLevel}";
+                baitLabels[i].color = active ? ColBuffActiveFg : ColBuffIdleFg;
+                Image bg = baitButtons[i].GetComponent<Image>();
+                if (bg != null) bg.color = active ? ColBuffActiveBg : ColBuffIdleBg;
+                continue;
+            }
+
             int count = baitBag.Count(type);
             baitLabels[i].text = type == BaitBag.BaitType.None ? baitNames[i] : $"{baitNames[i]} x{count}";
             baitButtons[i].interactable = baitBag.CanChange && (type == BaitBag.BaitType.None || count > 0);
         }
 
-        // Umpan terpilih berubah: tombolnya membesar, yang lain kembali normal.
+        // Animasi pop saat stack buff Umpan Hidup berubah!
+        if (liveTier != shownLiveBaitTier && baitButtons.Length > 2)
+        {
+            shownLiveBaitTier = liveTier;
+            Transform bt = baitButtons[2].transform;
+            bt.DOKill();
+            bt.DOScale(liveTier > 0 ? 1.08f : 1f, 0.2f).SetEase(Ease.OutBack).SetLink(bt.gameObject);
+            if (liveTier > 0)
+                bt.DOPunchScale(Vector3.one * 0.14f, 0.3f, 5).SetLink(bt.gameObject);
+        }
+
+        // Umpan terpilih berubah: tombolnya membesar, yang lain kembali normal (khusus Tanpa & Merah).
         if (baitBag.Selected != shownSelected)
         {
             shownSelected = baitBag.Selected;
             for (int i = 0; i < baitButtons.Length; i++)
             {
+                if ((BaitBag.BaitType)i == BaitBag.BaitType.Kuning) continue;
                 Transform t = baitButtons[i].transform;
                 float scale = i == (int)shownSelected ? selectedScale : 1f;
                 t.DOKill();

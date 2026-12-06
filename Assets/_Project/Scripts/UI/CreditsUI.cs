@@ -126,6 +126,7 @@ public class CreditsUI : MonoBehaviour
         IsPlaying = true;
         finishing = false;
         holdTimer = 0f;
+        GameAudio.PlayStoryMusic();
 
         if (creditsText != null)
         {

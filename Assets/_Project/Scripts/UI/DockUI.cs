@@ -120,8 +120,7 @@ public class DockUI : MonoBehaviour
             travelCloud1.anchoredPosition = new Vector2(Mathf.Lerp(320f * dir, -320f * dir, progress01), travelCloud1.anchoredPosition.y);
         if (travelCloud2 != null)
             travelCloud2.anchoredPosition = new Vector2(Mathf.Lerp(-160f * dir, -640f * dir, progress01), travelCloud2.anchoredPosition.y);
-        if (travelWaveFront != null)
-            travelWaveFront.anchoredPosition = new Vector2(Mathf.Sin(Time.time * 2.4f) * 48f * -dir, travelWaveFront.anchoredPosition.y);
+        // Biru gelap di bagian bawah loading bar dibuat 100% diam (tidak bergerak) agar rapi!
     }
 
     private void HandleSold(int count, int total)

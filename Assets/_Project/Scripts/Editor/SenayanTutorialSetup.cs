@@ -244,10 +244,10 @@ namespace Senayan.EditorTools
                     "Ikan kecil tadi jadi Umpan Hidup (pelampung kuning)! Lempar ulang untuk pancing ikan lebih besar.",
                     null, new Vector2(0f, 120f), TutorialUI.PointerSide.Bottom, false),
 
-                // Branching dinamis (sekali per sesi) saat pertama kali mendapat sampah!
+                // Branching dinamis (sekali per sesi) saat pertama kali mendapat sampah + tips Umpan Merah anti-sampah!
                 (Tutorial.Step.JunkCaught,
-                    "Waduh dapat sampah hahaha, gapapa mengurangi pencemaran lingkungan",
-                    null, new Vector2(0f, 120f), TutorialUI.PointerSide.Bottom, false),
+                    "Waduh dapat sampah hahaha, gapapa mengurangi pencemaran lingkungan! Tips: pakai Umpan Merah (tombol 2) biar tidak dapat sampah!",
+                    baitHudTarget, new Vector2(-520f, -305f), TutorialUI.PointerSide.Bottom, false),
 
                 // Pengingat (sekali per sesi) saat pertama kali senar/set pancing putus -> sorot BaitHud!
                 (Tutorial.Step.TackleBrokenHint,

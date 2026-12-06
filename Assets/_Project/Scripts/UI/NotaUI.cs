@@ -48,7 +48,6 @@ public class NotaUI : MonoBehaviour
     {
         dayCycle.OnDayStarted += HandleDayStarted;
         dayCycle.OnMagrib += Show;
-        dayCycle.OnLost += Show;
         continueButton.onClick.AddListener(Hide);
     }
 
@@ -56,7 +55,6 @@ public class NotaUI : MonoBehaviour
     {
         dayCycle.OnDayStarted -= HandleDayStarted;
         dayCycle.OnMagrib -= Show;
-        dayCycle.OnLost -= Show;
         continueButton.onClick.RemoveListener(Hide);
     }
 

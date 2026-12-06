@@ -60,7 +60,27 @@ public class GameAudio : MonoBehaviour
     [SerializeField] private AudioClip sfxMagribWarning; // peringatan jam 17.00
     [SerializeField] private AudioClip sfxPerfect;       // lemparan pas di titik ramai
 
+    private static GameAudio activeInstance;
     private float tensionTimer;
+
+    private void Awake()
+    {
+        activeInstance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (activeInstance == this) activeInstance = null;
+    }
+
+    // Dipanggil CutsceneUI & CreditsUI agar musik hangat tetap mengiringi cerita & Credit Scene (tidak hening!).
+    public static void PlayStoryMusic()
+    {
+        if (activeInstance == null || AudioManager.Instance == null) return;
+        AudioManager.Instance.StopAmbience();
+        AudioClip clip = activeInstance.musicTitle != null ? activeInstance.musicTitle : activeInstance.musicFishing;
+        AudioManager.Instance.PlayMusic(clip);
+    }
 
     private void OnEnable()
     {

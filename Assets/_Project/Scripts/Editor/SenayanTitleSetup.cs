@@ -247,7 +247,7 @@ namespace Senayan.EditorTools
                 Text t = hintTxt.GetComponent<Text>();
                 if (t != null)
                 {
-                    t.text = "Klik tombol Mulai Melaut untuk masuk ke Dermaga";
+                    t.text = "Klik tombol Mulai Melaut untuk memulai cerita";
                     StyleText(t, fontBody, 20, ColYellow, TextAnchor.MiddleLeft);
                     t.raycastTarget = false;
                 }
