@@ -20,8 +20,10 @@ public class CatchPopupUI : MonoBehaviour
     [SerializeField] private GameObject fishIconFrame;
     [Tooltip("Jeda sebelum reveal muncul agar pas saat ikan mendarat di perahu (CatchFeedback ~1.3 detik)")]
     [SerializeField] private float revealDelay = 1.3f;
-    [Tooltip("Lama reveal besar tampil sebelum memudar bersamaan (detik)")]
+    [Tooltip("Lama reveal besar tampil sebelum bergeser keluar ke kanan (detik)")]
     [SerializeField] private float showTime = 2.2f;
+    [Tooltip("Jarak geser ke kanan saat keluar layar (px)")]
+    [SerializeField] private float slideOutDistance = 980f;
 
     [Header("Alert Kecil (Lepas / Putus / Terlambat / Sampah / Umpan Hidup)")]
     [SerializeField] private CanvasGroup smallAlertGroup;
@@ -45,8 +47,19 @@ public class CatchPopupUI : MonoBehaviour
     [SerializeField] private string snappedText = "Senar putus! Set pancing berkurang.";
     [SerializeField] private string missedText = "Terlambat! Ikannya pergi.";
 
+    // True selama animasi Reveal Besar (termasuk jeda lemparan ikan + fadeout) masih berjalan.
+    public static bool IsBigRevealPlaying { get; private set; }
+
     private Sequence revealSeq;
     private Sequence alertSeq;
+    private RectTransform revealRect;
+    private Vector2 baseAnchoredPos;
+
+    private void Awake()
+    {
+        revealRect = (RectTransform)transform;
+        baseAnchoredPos = revealRect.anchoredPosition;
+    }
 
     private void OnEnable()
     {
@@ -59,6 +72,7 @@ public class CatchPopupUI : MonoBehaviour
 
     private void OnDisable()
     {
+        IsBigRevealPlaying = false;
         bite.OnFishCaught -= HandleCaught;
         bite.OnLiveBait -= HandleLiveBait;
         bite.OnFishEscaped -= HandleEscaped;
@@ -85,6 +99,8 @@ public class CatchPopupUI : MonoBehaviour
         string price = MoneyFormat.ToRupiah(fish.GetPrice(weight));
         if (fish.isJunk)
         {
+            // Saat tutorial menampilkan dialog freeze khusus sampah pertama kali, jangan tampilkan toast dobel yang ikut freeze.
+            if (Tutorial.IsFreezing) return;
             // Sampah pakai alert kecil, bukan reveal besar
             ShowSmallAlert(string.Format(junkFormat, fish.fishName, weight, price), badColor);
             return;
@@ -95,7 +111,12 @@ public class CatchPopupUI : MonoBehaviour
         ShowBigReveal(msg, goodColor, fish.sprite);
     }
 
-    private void HandleLiveBait(FishData fish) => ShowSmallAlert(string.Format(liveBaitFormat, fish.fishName), liveBaitColor);
+    private void HandleLiveBait(FishData fish)
+    {
+        // Saat tutorial sedang menampilkan dialog freeze Umpan Hidup, jangan munculkan toast dobel yang ikut freeze.
+        if (Tutorial.IsFreezing) return;
+        ShowSmallAlert(string.Format(liveBaitFormat, fish.fishName), liveBaitColor);
+    }
     private void HandleEscaped(FishData fish) => ShowSmallAlert(string.Format(escapedFormat, fish.fishName), badColor);
     private void HandleSnapped() => ShowSmallAlert(snappedText, badColor);
     private void HandleMissed() => ShowSmallAlert(missedText, badColor);
@@ -104,9 +125,12 @@ public class CatchPopupUI : MonoBehaviour
     {
         revealSeq?.Kill();
         group.DOKill();
+        revealRect.DOKill();
         transform.DOKill();
 
         group.alpha = 0f;
+        revealRect.anchoredPosition = baseAnchoredPos;
+        IsBigRevealPlaying = true;
 
         revealSeq = DOTween.Sequence()
             .AppendInterval(Mathf.Max(0f, revealDelay))
@@ -123,13 +147,22 @@ public class CatchPopupUI : MonoBehaviour
                 }
                 if (fishIconFrame != null) fishIconFrame.SetActive(hasSprite);
 
-                transform.localScale = Vector3.one * 0.94f;
+                revealRect.anchoredPosition = baseAnchoredPos + new Vector2(180f, 0f);
+                transform.localScale = Vector3.one;
             })
-            .Append(group.DOFade(1f, 0.22f).SetEase(Ease.OutQuad))
-            .Join(transform.DOScale(1f, 0.25f).SetEase(Ease.OutBack))
+            // Masuk mulus dari kanan
+            .Append(revealRect.DOAnchorPosX(baseAnchoredPos.x, 0.28f).SetEase(Ease.OutCubic))
+            .Join(group.DOFade(1f, 0.18f).SetEase(Ease.OutQuad))
             .AppendInterval(showTime)
-            // Satu komponen CanvasGroup memudar bersamaan — tidak ada garis yang tertinggal!
-            .Append(group.DOFade(0f, 0.35f).SetEase(Ease.InQuad))
+            // Keluar dengan slide satu kesatuan ke kanan sampai bersih dari layar!
+            .Append(revealRect.DOAnchorPosX(baseAnchoredPos.x + slideOutDistance, 0.4f).SetEase(Ease.InCubic))
+            .OnComplete(() =>
+            {
+                group.alpha = 0f;
+                revealRect.anchoredPosition = baseAnchoredPos;
+                IsBigRevealPlaying = false;
+            })
+            .OnKill(() => IsBigRevealPlaying = false)
             .SetLink(gameObject);
     }
 

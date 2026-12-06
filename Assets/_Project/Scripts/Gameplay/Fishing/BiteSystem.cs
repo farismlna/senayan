@@ -58,6 +58,9 @@ public class BiteSystem : MonoBehaviour
     // Dipanggil LocationController saat pindah zona.
     public void SetZone(FishData.Zone zone) => currentZone = zone;
 
+    // Dipanggil Tutorial pada lemparan pertama: paksa ikan Tier 1 (bukan sampah) & cepat menyambar.
+    public bool TutorialForceTier1 { get; set; }
+
     public bool IsBiting { get; private set; }
     // Tier ikan yang akan menyambar umpan hidup. 0 = tidak ada umpan hidup.
     public int LiveBaitTier { get; private set; }
@@ -105,7 +108,7 @@ public class BiteSystem : MonoBehaviour
         // Input hanya diurus di sini selama pelampung di air dan minigame tidak berjalan.
         if (cast.State != CastController.CastState.Waiting) return;
         if (minigame.IsActive) return;
-        if (PauseMenu.IsPaused) return; // saat pause, input diabaikan
+        if (PauseMenu.IsPaused || Tutorial.IsFreezing) return; // saat pause / dialog tutorial, input diabaikan
 
         Keyboard kb = Keyboard.current;
         if (kb == null || !kb.spaceKey.wasPressedThisFrame) return;
@@ -119,6 +122,12 @@ public class BiteSystem : MonoBehaviour
             // Terlalu cepat: belum ada yang menyambar, kail digulung kembali (umpan hidup ikut hilang).
             CancelAndReelIn();
         }
+    }
+
+    // Dipanggil Tutorial saat pemain menekan Spasi/Lanjut di freeze-frame sambaran: langsung kait ikan!
+    public void TutorialHookNow()
+    {
+        if (IsBiting) Hook();
     }
 
     // Batalkan penantian dan gulung kail. Dipakai saat pemain menekan Spasi terlalu cepat,
@@ -162,6 +171,11 @@ public class BiteSystem : MonoBehaviour
             {
                 // Umpan hidup: ikan besar pasti datang, dan lebih cepat.
                 yield return new WaitForSeconds(Random.Range(liveBaitMinWait, liveBaitMaxWait));
+            }
+            else if (TutorialForceTier1)
+            {
+                // Lemparan pertama tutorial: cepat datang & pasti menyambar ikan Tier 1.
+                yield return new WaitForSeconds(Random.Range(0.7f, 1.3f));
             }
             else if (fastBite)
             {
@@ -297,6 +311,17 @@ public class BiteSystem : MonoBehaviour
                     candidates.Add(fish);
             }
             return candidates.Count > 0 ? candidates[Random.Range(0, candidates.Count)] : null;
+        }
+
+        if (TutorialForceTier1)
+        {
+            // Tutorial lemparan pertama: wajib ikan Tier 1 (bukan sampah) agar pasti bisa berubah jadi Umpan Hidup.
+            foreach (FishData fish in fishList)
+            {
+                if (fish.zone == currentZone && fish.tier == 1 && !fish.isJunk)
+                    candidates.Add(fish);
+            }
+            if (candidates.Count > 0) return candidates[Random.Range(0, candidates.Count)];
         }
 
         bool hasBait = activeBait != BaitBag.BaitType.None;

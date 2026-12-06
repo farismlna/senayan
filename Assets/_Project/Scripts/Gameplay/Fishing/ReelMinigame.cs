@@ -56,6 +56,9 @@ public class ReelMinigame : MonoBehaviour
     [Tooltip("Jeda antara bar penuh dan fase rhythm (detik). Saat ini UI menampilkan \"AMBIL!\"")]
     [SerializeField] private float rhythmIntroTime = 0.8f;
 
+    // Dipanggil Tutorial pada tarikan pertama: ikan sangat cepat & senar dikunci aman agar lepas jadi Umpan Hidup.
+    public bool TutorialForceEscape { get; set; }
+
     // Dibaca UI.
     public bool IsActive { get; private set; }
     public bool IsReady => IsActive && !InRhythm && delayTimer <= 0f;   // fase ikuti ikan sedang berjalan
@@ -151,13 +154,17 @@ public class ReelMinigame : MonoBehaviour
 
         if (inBox)
         {
-            Bar += fillPerTier[TierIndex(fillPerTier.Length)] * dt;
+            float fillRate = TutorialForceEscape ? 0.04f : fillPerTier[TierIndex(fillPerTier.Length)];
+            Bar += fillRate * dt;
             Tension = Mathf.Max(0f, Tension - tensionRelax * dt);
         }
         else
         {
-            Bar -= drainPerSecond * dt;
+            float drain = TutorialForceEscape ? 0.36f : drainPerSecond;
+            Bar -= drain * dt;
             Tension += tensionPerLevel[Mathf.Clamp(senarLevel - 1, 0, tensionPerLevel.Length - 1)] * dt;
+            // Saat tutorial Umpan Hidup: jangan sampai senar putus & mengurangi Set Pancing!
+            if (TutorialForceEscape) Tension = Mathf.Min(Tension, 0.72f);
         }
 
         if (Tension >= 1f)
@@ -194,10 +201,14 @@ public class ReelMinigame : MonoBehaviour
         retargetTimer -= dt;
         if (retargetTimer <= 0f)
         {
-            fishTarget = Random.Range(0.05f, 0.95f);
-            retargetTimer = Random.Range(fishRetargetTime.x, fishRetargetTime.y);
+            fishTarget = TutorialForceEscape
+                ? (FishPos > 0.5f ? Random.Range(0.04f, 0.22f) : Random.Range(0.78f, 0.96f))
+                : Random.Range(0.05f, 0.95f);
+            retargetTimer = TutorialForceEscape
+                ? Random.Range(0.22f, 0.42f)
+                : Random.Range(fishRetargetTime.x, fishRetargetTime.y);
         }
-        float speed = fishSpeedPerTier[TierIndex(fishSpeedPerTier.Length)];
+        float speed = fishSpeedPerTier[TierIndex(fishSpeedPerTier.Length)] * (TutorialForceEscape ? 2.7f : 1f);
         FishPos = Mathf.MoveTowards(FishPos, fishTarget, speed * dt);
     }
 

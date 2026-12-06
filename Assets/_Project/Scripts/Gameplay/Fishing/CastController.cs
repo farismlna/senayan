@@ -72,7 +72,8 @@ public class CastController : MonoBehaviour
 
     private void Update()
     {
-        if (PauseMenu.IsPaused) return; // saat pause, input diabaikan
+        if (PauseMenu.IsPaused || Tutorial.IsFreezing) return; // saat pause / dialog tutorial, input diabaikan
+        if (Tutorial.ConsumeSpaceFrame == Time.frameCount) return;
         Keyboard kb = Keyboard.current;
         if (kb == null) return; // tidak ada keyboard terpasang
 

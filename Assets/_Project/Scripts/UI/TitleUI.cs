@@ -27,6 +27,8 @@ public class TitleUI : MonoBehaviour
     [SerializeField] private SettingsUI settings;
     [Tooltip("Tombol Keluar game. Disembunyikan otomatis di build WebGL")]
     [SerializeField] private Button quitButton;
+    [Tooltip("(Opsional) Induk karakter nelayan di Menu Utama untuk napas pelan seperti di in-game")]
+    [SerializeField] private RectTransform characterRoot;
 
     private void OnEnable()
     {
@@ -57,10 +59,19 @@ public class TitleUI : MonoBehaviour
         if (titleText != null)
         {
             titleText.transform.localScale = Vector3.zero;
-            titleText.transform.DOScale(1f, 0.6f).SetEase(Ease.OutBack).SetLink(titleText.gameObject);
+            titleText.transform.DOScale(1f, 0.6f).SetEase(Ease.OutBack).SetUpdate(true).SetLink(titleText.gameObject);
         }
         if (hintText != null)
-            hintText.DOFade(0.3f, 0.8f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetLink(hintText.gameObject);
+            hintText.DOFade(0.3f, 0.8f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetUpdate(true).SetLink(hintText.gameObject);
+        if (characterRoot != null)
+        {
+            float baseY = characterRoot.localScale.y;
+            characterRoot.DOScaleY(baseY * 1.015f, 1.25f)
+                .SetLoops(-1, LoopType.Yoyo)
+                .SetEase(Ease.InOutSine)
+                .SetUpdate(true)
+                .SetLink(characterRoot.gameObject);
+        }
     }
 
     private void OpenSettings()
@@ -77,8 +88,14 @@ public class TitleUI : MonoBehaviour
     {
         startButton.interactable = false;
         WebFocus.FocusCanvas(); // supaya Spasi langsung berfungsi tanpa klik lagi
-        dayCycle.StartGame();
-        group.DOFade(0f, 0.4f).SetLink(gameObject).OnComplete(Hide);
+        // Pudarkan layar Menu Utama dulu sampai bersih (SetUpdate(true) agar tidak ikut freeze),
+        // BARU mulai Hari 1 & tutorial supaya Menu Utama tidak pernah bertumpuk dengan dialog tutorial!
+        group.DOKill();
+        group.DOFade(0f, 0.35f).SetUpdate(true).SetLink(gameObject).OnComplete(() =>
+        {
+            Hide();
+            dayCycle.StartGame();
+        });
     }
 
     private void Hide()
@@ -87,5 +104,6 @@ public class TitleUI : MonoBehaviour
         group.interactable = false;
         group.blocksRaycasts = false;
         if (hintText != null) hintText.DOKill();
+        if (characterRoot != null) characterRoot.DOKill();
     }
 }

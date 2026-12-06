@@ -2,10 +2,13 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Tampilan tutorial: panel teks + tombol Lanjut/Lewati + bingkai berkedip yang menyorot bagian layar.
-// Hanya MENDENGAR Tutorial dan memanggil Next()/Skip() saat tombol diklik.
+// Tampilan tutorial: CoachMark dinamis yang berpindah-pindah menunjuk elemen target + panah penunjuk,
+// dengan freeze-frame + backdrop gelap saat dialog, dan mode ringkas tanpa backdrop gelap saat aksi.
+// Semua animasi memakai SetUpdate(true) agar tetap mulus saat Time.timeScale = 0.
 public class TutorialUI : MonoBehaviour
 {
+    public enum PointerSide { None, Right, Left, Bottom, Top }
+
     [System.Serializable]
     public class StepView
     {
@@ -16,6 +19,12 @@ public class TutorialUI : MonoBehaviour
         public string text;
         [Tooltip("(Opsional) Bagian layar yang disorot bingkai. Kosong = tanpa sorotan")]
         public RectTransform highlightTarget;
+        [Tooltip("Posisi kotak dialog (relatif terhadap tengah layar 1920x1080) agar berpindah menunjuk target")]
+        public Vector2 panelPosition;
+        [Tooltip("Arah panah penunjuk di pinggir kotak dialog")]
+        public PointerSide pointerSide = PointerSide.None;
+        [Tooltip("Sembunyikan panel di langkah ini (misal saat menunggu 1 detik pelampung disambar agar tidak spam)")]
+        public bool hidePanel;
     }
 
     [Header("Sumber Data")]
@@ -23,11 +32,15 @@ public class TutorialUI : MonoBehaviour
 
     [Header("Panel")]
     [SerializeField] private CanvasGroup group;
+    [Tooltip("(Opsional) Backdrop gelap semi-transparan di belakang dialog (hanya tampil saat freeze-frame)")]
+    [SerializeField] private CanvasGroup dimOverlay;
+    [Tooltip("(Opsional) Panah penunjuk di pinggir kotak dialog yang otomatis berputar ke arah target")]
+    [SerializeField] private RectTransform pointerArrow;
     [SerializeField] private Text messageText;
-    [Tooltip("Tombol Lanjut, hanya muncul di langkah info")]
+    [Tooltip("Tombol Lanjut (opsional di langkah freeze-frame; pemain juga bisa langsung menekan tombol prompt)")]
     [SerializeField] private Button nextButton;
     [SerializeField] private Button skipButton;
-    [Tooltip("(Opsional) Penghitung langkah, misalnya \"Langkah 1/9\"")]
+    [Tooltip("(Opsional) Penghitung langkah, misalnya \"Langkah 1/10\"")]
     [SerializeField] private Text stepCounterText;
     [Tooltip("{0} = langkah sekarang, {1} = jumlah langkah (placeholder, boleh diganti tim)")]
     [SerializeField] private string stepCounterFormat = "Langkah {0}/{1}";
@@ -42,6 +55,12 @@ public class TutorialUI : MonoBehaviour
     [SerializeField] private StepView[] steps;
 
     private RectTransform currentTarget;
+    private RectTransform panelRect;
+
+    private void Awake()
+    {
+        panelRect = (RectTransform)transform;
+    }
 
     private void OnEnable()
     {
@@ -60,14 +79,14 @@ public class TutorialUI : MonoBehaviour
     private void Start()
     {
         SetVisible(false);
+        SetDimVisible(false, instant: true);
         highlight.gameObject.SetActive(false);
-        // Bingkai berdenyut pelan terus-menerus (hanya terlihat saat aktif).
-        highlight.DOScale(1.06f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetLink(highlight.gameObject);
+        if (pointerArrow != null) pointerArrow.gameObject.SetActive(false);
+        highlight.DOScale(1.06f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetUpdate(true).SetLink(highlight.gameObject);
     }
 
     private void LateUpdate()
     {
-        // Bingkai mengikuti target setiap frame (target bisa bergerak atau baru muncul).
         if (currentTarget == null) return;
         bool show = currentTarget.gameObject.activeInHierarchy && IsTargetVisible(currentTarget);
         highlight.gameObject.SetActive(show);
@@ -76,7 +95,6 @@ public class TutorialUI : MonoBehaviour
         Vector3 scale = currentTarget.lossyScale;
         Vector3 parentScale = ((RectTransform)highlight.parent).lossyScale;
         Rect r = currentTarget.rect;
-        // Pusat target di dunia, lalu ukuran target dikonversi ke skala parent bingkai.
         highlight.position = currentTarget.TransformPoint(r.center);
         highlight.sizeDelta = new Vector2(r.width * scale.x / parentScale.x, r.height * scale.y / parentScale.y)
                               + Vector2.one * highlightPadding * 2f;
@@ -84,35 +102,109 @@ public class TutorialUI : MonoBehaviour
 
     private void HandleStepChanged(Tutorial.Step step)
     {
-        if (step == Tutorial.Step.Done)
+        StepView view = Find(step);
+
+        if (step == Tutorial.Step.Done || (view != null && view.hidePanel))
         {
             currentTarget = null;
             highlight.gameObject.SetActive(false);
-            group.DOFade(0f, 0.3f).SetLink(gameObject).OnComplete(() => SetVisible(false));
+            SetDimVisible(false, instant: false);
+            group.DOKill();
+            group.DOFade(0f, 0.2f).SetUpdate(true).SetLink(gameObject).OnComplete(() => SetVisible(false));
             return;
         }
 
-        StepView view = Find(step);
         messageText.text = view != null ? view.text : step.ToString();
         currentTarget = view != null ? view.highlightTarget : null;
         if (currentTarget == null) highlight.gameObject.SetActive(false);
-        nextButton.gameObject.SetActive(tutorial.NeedsNextButton);
-        // Urutan enum Step = urutan langkah; Done adalah sesudah langkah terakhir.
+
+        bool freezing = Tutorial.IsFreezing;
+        bool showNext = freezing && tutorial.NeedsNextButton;
+        nextButton.gameObject.SetActive(showNext);
+        if (skipButton != null)
+        {
+            // Ratakan kanan tombol Lewati saat tombol Lanjut disembunyikan agar tidak mengambang di tengah!
+            RectTransform skipRt = (RectTransform)skipButton.transform;
+            Vector2 pos = skipRt.anchoredPosition;
+            pos.x = showNext ? -160f : -16f;
+            skipRt.anchoredPosition = pos;
+        }
+        SetDimVisible(freezing, instant: false);
+
         if (stepCounterText != null)
         {
-            // Petunjuk di luar tour (sesudah Done) tidak memakai penghitung langkah.
-            bool inTour = step < Tutorial.Step.Done;
+            int idx = tutorial.DisplayStepIndex;
+            bool inTour = idx > 0;
             stepCounterText.gameObject.SetActive(inTour);
-            if (inTour) stepCounterText.text = string.Format(stepCounterFormat, (int)step + 1, (int)Tutorial.Step.Done);
+            if (inTour) stepCounterText.text = string.Format(stepCounterFormat, idx, tutorial.DisplayStepTotal);
         }
 
-        // Panel membal tiap ganti langkah supaya pemain sadar ada instruksi baru.
+        // Pindahkan kotak dialog secara halus ke dekat target langkah ini!
+        Vector2 targetPos = view != null ? view.panelPosition : Vector2.zero;
+        PointerSide side = view != null ? view.pointerSide : PointerSide.None;
+        UpdatePointerArrow(side);
+
+        bool wasHidden = group.alpha < 0.05f;
         SetVisible(true);
         group.DOKill();
         group.alpha = 1f;
-        transform.DOKill();
-        transform.localScale = Vector3.one * 0.9f;
-        transform.DOScale(1f, 0.25f).SetEase(Ease.OutBack).SetLink(gameObject);
+        panelRect.DOKill();
+
+        if (wasHidden)
+        {
+            panelRect.anchoredPosition = targetPos;
+            panelRect.localScale = Vector3.one * 0.9f;
+            panelRect.DOScale(1f, 0.22f).SetEase(Ease.OutBack).SetUpdate(true).SetLink(gameObject);
+        }
+        else
+        {
+            panelRect.DOAnchorPos(targetPos, 0.26f).SetEase(Ease.OutCubic).SetUpdate(true).SetLink(gameObject);
+            panelRect.DOPunchScale(Vector3.one * 0.05f, 0.22f, 4).SetUpdate(true).SetLink(gameObject);
+        }
+    }
+
+    private void UpdatePointerArrow(PointerSide side)
+    {
+        if (pointerArrow == null) return;
+        bool active = side != PointerSide.None;
+        pointerArrow.gameObject.SetActive(active);
+        if (!active) return;
+
+        float halfW = panelRect.sizeDelta.x * 0.5f;
+        float halfH = panelRect.sizeDelta.y * 0.5f;
+        switch (side)
+        {
+            case PointerSide.Right:
+                pointerArrow.anchoredPosition = new Vector2(halfW + 6f, 0f);
+                pointerArrow.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                break;
+            case PointerSide.Left:
+                pointerArrow.anchoredPosition = new Vector2(-halfW - 6f, 0f);
+                pointerArrow.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                break;
+            case PointerSide.Bottom:
+                pointerArrow.anchoredPosition = new Vector2(0f, -halfH - 6f);
+                pointerArrow.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                break;
+            case PointerSide.Top:
+                pointerArrow.anchoredPosition = new Vector2(0f, halfH + 6f);
+                pointerArrow.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                break;
+        }
+    }
+
+    private void SetDimVisible(bool visible, bool instant)
+    {
+        if (dimOverlay == null) return;
+        dimOverlay.DOKill();
+        dimOverlay.interactable = visible;
+        dimOverlay.blocksRaycasts = visible;
+        if (instant)
+        {
+            dimOverlay.alpha = visible ? 1f : 0f;
+            return;
+        }
+        dimOverlay.DOFade(visible ? 1f : 0f, 0.2f).SetUpdate(true).SetLink(dimOverlay.gameObject);
     }
 
     private StepView Find(Tutorial.Step step)
@@ -122,7 +214,6 @@ public class TutorialUI : MonoBehaviour
         return null;
     }
 
-    // Panel lain (minigame, panel kedalaman) disembunyikan lewat CanvasGroup alpha 0, jadi cek juga itu.
     private static bool IsTargetVisible(RectTransform target)
     {
         CanvasGroup cg = target.GetComponentInParent<CanvasGroup>();

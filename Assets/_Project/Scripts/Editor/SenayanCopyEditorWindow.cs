@@ -25,16 +25,20 @@ namespace Senayan.EditorTools
 
         private static readonly Dictionary<Tutorial.Step, string> StepTriggers = new Dictionary<Tutorial.Step, string>
         {
-            { Tutorial.Step.Cast,     "Otomatis maju saat pelampung mendarat di air" },
-            { Tutorial.Step.WaitBite, "Otomatis maju saat ikan menyambar" },
-            { Tutorial.Step.Hook,     "Otomatis maju saat pemain menekan Spasi & ikan terkait" },
-            { Tutorial.Step.Reel,     "Otomatis maju saat bar tangkap penuh" },
-            { Tutorial.Step.Rhythm,   "Otomatis maju saat tarikan selesai" },
-            { Tutorial.Step.LiveBait, "Maju lewat tombol LANJUT (langkah info)" },
-            { Tutorial.Step.OpenBox,  "Otomatis maju saat pemain membuka Box Es (I)" },
-            { Tutorial.Step.UseBox,   "Otomatis maju saat pemain menutup Box Es" },
-            { Tutorial.Step.Dock,     "Maju lewat tombol LANJUT (Tour selesai, waktu mulai jalan)" },
-            { Tutorial.Step.LiveBaitHint, "Di luar tour: muncul sekali saat umpan hidup pertama. Tutup lewat LANJUT atau saat pemain melempar ulang" },
+            { Tutorial.Step.IntroCast,    "FREEZE DIALOG: tekan SPASI atau klik Lanjut untuk mulai melempar" },
+            { Tutorial.Step.Cast,         "Aksi (tanpa gelap): maju saat pelampung mendarat di air" },
+            { Tutorial.Step.WaitBite,     "Aksi (tanpa gelap): maju saat ikan menyambar" },
+            { Tutorial.Step.Hook,         "Aksi (tanpa gelap): maju saat pemain menekan Spasi & ikan terkait" },
+            { Tutorial.Step.ReelIntro,    "FREEZE DIALOG: tepat saat ikan pertama terkait (Spasi / Lanjut)" },
+            { Tutorial.Step.Reel,         "Aksi (tanpa gelap): ikan pertama cepat -> lepas jadi Umpan Hidup; ke-2 normal" },
+            { Tutorial.Step.LiveBait,     "FREEZE DIALOG: penjelasan Umpan Hidup setelah ikan pertama lepas (Spasi / Lanjut)" },
+            { Tutorial.Step.LiveBaitCast, "Aksi (tanpa gelap): lempar ulang dengan pelampung kuning (Umpan Hidup)" },
+            { Tutorial.Step.Rhythm,       "Aksi (tanpa gelap): maju saat tarikan selesai" },
+            { Tutorial.Step.OpenBox,      "FREEZE DIALOG: tekan I atau klik Lanjut untuk membuka Box Es" },
+            { Tutorial.Step.UseBox,       "Aksi (tanpa gelap): maju saat pemain menutup Box Es" },
+            { Tutorial.Step.Dock,         "FREEZE DIALOG: tekan Spasi/Enter atau Lanjut (Tour selesai)" },
+            { Tutorial.Step.LiveBaitHint, "FREEZE DIALOG (di luar tour): muncul sekali saat umpan hidup pertama" },
+            { Tutorial.Step.JunkCaught,   "BRANCHING FREEZE DIALOG (sekali per sesi): saat pertama kali dapat sampah" },
         };
 
         private struct FieldSpec

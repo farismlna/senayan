@@ -1,24 +1,31 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
-// Tutorial tur hari ke-1. Pemain langsung mencoba tiap langkah; langkah selesai saat aksinya benar-benar terjadi.
-// Waktu menuju magrib berhenti selama tutorial. Hanya muncul sekali per sesi main ("Main lagi" tidak mengulang).
-// Teks tiap langkah ada di TutorialUI (ditulis tim), skrip ini hanya mengatur urutan langkah.
+// Tutorial interaktif hari ke-1 dengan mode Freeze-Frame Dialog (game berhenti + backdrop gelap)
+// & scripted Umpan Hidup (ikan pertama dibuat cepat hingga lepas jadi Umpan Hidup agar pemain mengalami langsung!).
+// Berjalan sebelum PauseMenu (-50) dan input gameplay (0) agar tombol prompt (Spasi / I) bisa langsung lanjut.
+[DefaultExecutionOrder(-60)]
 public class Tutorial : MonoBehaviour
 {
+    // PENTING: Jangan mengubah urutan nilai 0..10 agar serialisasi Main.unity tetap utuh!
     public enum Step
     {
-        Cast,        // tahan dan lepas Spasi
-        WaitBite,    // tunggu pelampung tenggelam
-        Hook,        // tekan Spasi saat disambar
-        Reel,        // minigame Ikuti Ikan
-        Rhythm,      // fase rhythm
-        LiveBait,    // info Umpan Hidup (tombol Lanjut)
-        OpenBox,     // tekan I
-        UseBox,      // atur ikan, lalu tutup box
-        Dock,        // info dermaga dan setoran (tombol Lanjut)
-        Done,
-        LiveBaitHint // BUKAN bagian tour: petunjuk sekali-muncul saat umpan hidup pertama kali terjadi (lempar ulang)
+        Cast = 0,         // aksi: tahan dan lepas Spasi
+        WaitBite = 1,     // aksi: tunggu pelampung tenggelam
+        Hook = 2,         // aksi: tekan Spasi saat disambar
+        Reel = 3,         // aksi: minigame Ikuti Ikan
+        Rhythm = 4,       // aksi: fase rhythm
+        LiveBait = 5,     // DIALOG FREEZE: penjelasan saat ikan pertama gagal & jadi Umpan Hidup
+        OpenBox = 6,      // DIALOG FREEZE / AKSI: buka Box Es (tekan I atau klik Lanjut)
+        UseBox = 7,       // aksi: atur ikan di Box Es, lalu tutup
+        Dock = 8,         // DIALOG FREEZE: info dermaga dan setoran (Lanjut / Spasi)
+        Done = 9,
+        LiveBaitHint = 10,// petunjuk sekali-muncul di luar tour
+        IntroCast = 11,   // DIALOG FREEZE: intro sebelum lemparan pertama (Spasi / Lanjut)
+        ReelIntro = 12,   // DIALOG FREEZE: tepat saat ikan pertama terkait (Spasi / Lanjut)
+        LiveBaitCast = 13,// aksi: lempar ulang dengan pelampung kuning (Umpan Hidup)
+        JunkCaught = 14   // BRANCHING DIALOG FREEZE (sekali per sesi): saat pertama kali dapat sampah!
     }
 
     [Header("Sumber Event")]
@@ -35,17 +42,75 @@ public class Tutorial : MonoBehaviour
 
     // static: tetap ingat walau scene dimuat ulang lewat "Main lagi".
     private static bool finishedThisSession;
-    // static: petunjuk umpan hidup cukup sekali per sesi main.
     private static bool liveBaitHintShown;
+    private static bool junkHintShown;
+
+    // True selama dialog freeze-frame sedang menahan game (Time.timeScale = 0).
+    public static bool IsFreezing { get; private set; }
+    // Mencegah tombol Spasi penutup dialog (misal di langkah Dock) ikut memicu lemparan di frame yang sama.
+    public static int ConsumeSpaceFrame { get; private set; } = -1;
 
     public bool IsActive { get; private set; }
     public Step Current { get; private set; } = Step.Done;
-    // Langkah info ditutup dengan tombol Lanjut, bukan dengan aksi di game.
-    public bool NeedsNextButton => Current == Step.LiveBait || Current == Step.Dock || Current == Step.LiveBaitHint;
-    // Petunjuk umpan hidup sedang tampil (di luar tour).
-    public bool IsShowingHint => Current == Step.LiveBaitHint;
+
+    // Langkah dialog yang membekukan game + meredupkan latar (backdrop gelap) + menyediakan tombol Lanjut opsional.
+    // Freeze-frame aktif pada sambaran lemparan ke-1 DAN lemparan ke-2 (pelampung kuning) agar pemain tidak mungkin miss!
+    public bool IsFreezeStep =>
+        Current == Step.IntroCast
+        || (Current == Step.Hook && (scriptedLiveBaitPending || inLiveBaitDemoCatch))
+        || Current == Step.ReelIntro
+        || Current == Step.LiveBait
+        || Current == Step.JunkCaught
+        || Current == Step.OpenBox
+        || Current == Step.Dock
+        || Current == Step.LiveBaitHint;
+
+    // Tombol Lanjut tampil di semua langkah dialog freeze-frame (sebagai opsi selain menekan tombol prompt).
+    public bool NeedsNextButton => IsFreezeStep;
+    public bool IsShowingHint => Current == Step.LiveBaitHint || (Current == Step.JunkCaught && !IsActive);
+
+    // Nomor langkah berurutan untuk penghitung UI ("Langkah X/Y").
+    public int DisplayStepIndex => Current switch
+    {
+        Step.IntroCast    => 1,
+        Step.Cast         => 1,
+        Step.WaitBite     => 2,
+        Step.Hook         => 3,
+        Step.ReelIntro    => 4,
+        Step.Reel         => 4,
+        Step.LiveBait     => 5,
+        Step.LiveBaitCast => 6,
+        Step.Rhythm       => 7,
+        Step.OpenBox      => 8,
+        Step.UseBox       => 9,
+        Step.Dock         => 10,
+        _                 => 0
+    };
+    public int DisplayStepTotal => 10;
 
     public event Action<Step> OnStepChanged;
+
+    // True pada lemparan tutorial pertama: ikan pasti Tier 1 & dibuat sangat cepat agar lepas jadi Umpan Hidup.
+    private bool scriptedLiveBaitPending;
+    // True selama pemain sedang menarik ikan pertama yang di-script lepas.
+    private bool inScriptedFirstFight;
+    // True setelah pemain sudah melewati momen Umpan Hidup dan sekarang menangkap ikan besar.
+    private bool inLiveBaitDemoCatch;
+    // Jeda menunggu ikan mendarat di perahu & CatchPopup selesai 100% sebelum memunculkan dialog Box Es.
+    private bool waitingOpenBox;
+    private float pendingOpenBoxTimer;
+
+    private void Awake()
+    {
+        IsFreezing = false;
+        ConsumeSpaceFrame = -1;
+    }
+
+    private void OnDestroy()
+    {
+        SetFreeze(false);
+        ClearScriptedFlags();
+    }
 
     private void OnEnable()
     {
@@ -81,33 +146,141 @@ public class Tutorial : MonoBehaviour
         iceBox.OnOpenChanged -= HandleBoxOpenChanged;
     }
 
+    private void Update()
+    {
+        if (waitingOpenBox && !PauseMenu.IsPaused)
+        {
+            pendingOpenBoxTimer -= Time.deltaTime;
+            // Tunggu sampai timer selesai DAN Reveal Besar 100% selesai memudar (tidak pernah tumpang tindih!)
+            if (pendingOpenBoxTimer <= 0f && !CatchPopupUI.IsBigRevealPlaying)
+            {
+                waitingOpenBox = false;
+                pendingOpenBoxTimer = 0f;
+                if (IsActive) GoTo(Step.OpenBox);
+            }
+            return;
+        }
+
+        if (!IsFreezing || PauseMenu.IsPaused) return;
+
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return;
+
+        // Pemain bisa langsung menekan tombol sesuai prompt untuk melanjutkan dialog!
+        switch (Current)
+        {
+            case Step.IntroCast:
+            case Step.ReelIntro:
+            case Step.LiveBait:
+                if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
+                {
+                    Next();
+                }
+                break;
+
+            case Step.Hook:
+                if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
+                {
+                    ConsumeSpaceFrame = Time.frameCount;
+                    Next();
+                }
+                break;
+
+            case Step.OpenBox:
+                if (kb.iKey.wasPressedThisFrame)
+                {
+                    // Unfreeze di frame ini sehingga IceBox.Update() langsung membuka Box Es!
+                    Next();
+                }
+                break;
+
+            case Step.Dock:
+            case Step.LiveBaitHint:
+            case Step.JunkCaught:
+                if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
+                {
+                    ConsumeSpaceFrame = Time.frameCount;
+                    Next();
+                }
+                break;
+        }
+    }
+
     private void HandleDayStarted(int day)
     {
         if (day != 1 || !enableTutorial || finishedThisSession) return;
-        IsActive = true;
-        dayCycle.TimePaused = true;
-        GoTo(Step.Cast);
+        StartTour();
     }
 
-    // Tombol Lanjut di langkah info.
+    private void StartTour()
+    {
+        IsActive = true;
+        scriptedLiveBaitPending = true;
+        inScriptedFirstFight = false;
+        inLiveBaitDemoCatch = false;
+        waitingOpenBox = false;
+        pendingOpenBoxTimer = 0f;
+        bite.TutorialForceTier1 = true;
+        minigame.TutorialForceEscape = false;
+        dayCycle.TimePaused = true;
+        GoTo(Step.IntroCast);
+    }
+
+    // Tombol Lanjut (juga dipanggil saat pemain menekan tombol prompt yang diminta).
     public void Next()
     {
-        if (Current == Step.LiveBait) GoTo(Step.OpenBox);
-        else if (Current == Step.Dock) Finish();
-        else if (Current == Step.LiveBaitHint) HideHint();
+        switch (Current)
+        {
+            case Step.IntroCast:
+                GoTo(Step.Cast);
+                break;
+            case Step.Hook:
+                // Pasti langsung mengait ikan ke mode tarik ikan (tidak bisa lepas karena telat!)
+                SetFreeze(false);
+                bite.TutorialHookNow();
+                break;
+            case Step.ReelIntro:
+                GoTo(Step.Reel);
+                break;
+            case Step.LiveBait:
+                inLiveBaitDemoCatch = true;
+                GoTo(Step.LiveBaitCast);
+                break;
+            case Step.JunkCaught:
+                if (IsActive)
+                {
+                    // Masih di dalam tour: kembali melempar sampai dapat IKAN ASLI baru lanjut ke Box Es!
+                    GoTo(bite.LiveBaitTier > 0 ? Step.LiveBaitCast : Step.Cast);
+                }
+                else
+                {
+                    // Dipicu di luar tour saat pertama kali dapat sampah: tutup dialog & lanjutkan waktu.
+                    HideHint();
+                }
+                break;
+            case Step.OpenBox:
+                // Lepas freeze agar pemain bebas klik tombol Box Es atau tekan I.
+                SetFreeze(false);
+                OnStepChanged?.Invoke(Current);
+                break;
+            case Step.Dock:
+                Finish();
+                break;
+            case Step.LiveBaitHint:
+                HideHint();
+                break;
+        }
     }
 
     // Tur bisa diulang dari menu Pause kalau sedang memancing di laut dan kail tidak di air.
     public bool CanReplay => !IsActive && dayCycle.Current == DayCycle.Phase.Playing
                              && cast.State == CastController.CastState.Idle && cast.CanCast;
 
-    // Tombol "Ulang Tour" di menu Pause: mulai lagi dari langkah melempar.
+    // Tombol "Ulang Tour" di menu Pause: mulai lagi dari dialog awal.
     public void Replay()
     {
         if (!CanReplay) return;
-        IsActive = true;
-        dayCycle.TimePaused = true;
-        GoTo(Step.Cast);
+        StartTour();
     }
 
     // Tombol Lewati.
@@ -117,14 +290,18 @@ public class Tutorial : MonoBehaviour
         else if (IsShowingHint) HideHint();
     }
 
-    // Umpan hidup: di dalam tour = langkah info Umpan Hidup seperti biasa.
+    // Umpan hidup: di dalam tour = dialog freeze penjelasan Umpan Hidup!
     // Di luar tour = petunjuk lempar ulang, sekali per sesi main.
     private void HandleLiveBait(FishData fish)
     {
         if (IsActive)
         {
-            if (Current == Step.Hook || Current == Step.Reel || Current == Step.Rhythm) liveBaitHintShown = true;
-            HandleEscaped(fish);
+            inScriptedFirstFight = false;
+            scriptedLiveBaitPending = false;
+            bite.TutorialForceTier1 = false;
+            minigame.TutorialForceEscape = false;
+            liveBaitHintShown = true;
+            GoTo(Step.LiveBait);
             return;
         }
         if (liveBaitHintShown || !enableTutorial) return;
@@ -133,9 +310,9 @@ public class Tutorial : MonoBehaviour
         GoTo(Step.LiveBaitHint);
     }
 
-    // Tutup petunjuk umpan hidup dan jalankan waktu lagi.
     private void HideHint()
     {
+        SetFreeze(false);
         dayCycle.TimePaused = false;
         GoTo(Step.Done);
     }
@@ -144,17 +321,37 @@ public class Tutorial : MonoBehaviour
     {
         IsActive = false;
         finishedThisSession = true;
+        ClearScriptedFlags();
+        SetFreeze(false);
         dayCycle.TimePaused = false;
         GoTo(Step.Done);
+    }
+
+    private void ClearScriptedFlags()
+    {
+        scriptedLiveBaitPending = false;
+        inScriptedFirstFight = false;
+        inLiveBaitDemoCatch = false;
+        waitingOpenBox = false;
+        pendingOpenBoxTimer = 0f;
+        if (bite != null) bite.TutorialForceTier1 = false;
+        if (minigame != null) minigame.TutorialForceEscape = false;
     }
 
     private void GoTo(Step step)
     {
         Current = step;
+        SetFreeze(IsFreezeStep);
         OnStepChanged?.Invoke(step);
     }
 
-    // Pindah ke 'to' hanya kalau tutorial sedang di salah satu langkah 'from'.
+    private void SetFreeze(bool freeze)
+    {
+        IsFreezing = freeze;
+        if (!PauseMenu.IsPaused)
+            Time.timeScale = freeze ? 0f : 1f;
+    }
+
     private void Advance(Step to, params Step[] from)
     {
         if (!IsActive) return;
@@ -163,25 +360,132 @@ public class Tutorial : MonoBehaviour
 
     private void HandleBobberLanded(float depth)
     {
-        if (IsShowingHint) HideHint(); // pemain sudah melempar ulang: petunjuk tidak diperlukan lagi
-        Advance(Step.WaitBite, Step.Cast);
+        if (IsShowingHint) HideHint();
+        Advance(Step.WaitBite, Step.Cast, Step.LiveBaitCast);
     }
-    // Kail digulung sebelum ada ikan: ulangi dari melempar.
-    private void HandleReeledIn() => Advance(Step.Cast, Step.WaitBite, Step.Hook);
+
+    private void HandleReeledIn()
+    {
+        if (!IsActive) return;
+        if (Current == Step.WaitBite || Current == Step.Hook)
+            GoTo(inLiveBaitDemoCatch ? Step.LiveBaitCast : Step.Cast);
+    }
+
     private void HandleBite() => Advance(Step.Hook, Step.WaitBite);
     private void HandleMissed() => Advance(Step.WaitBite, Step.Hook);
-    private void HandleHooked(FishData fish, float weight) => Advance(Step.Reel, Step.Hook);
+
+    private void HandleHooked(FishData fish, float weight)
+    {
+        if (!IsActive || Current != Step.Hook) return;
+        // Sampah tidak masuk minigame tarik ikan — langsung ditangani oleh cabang sampah di HandleFightEnded.
+        if (fish != null && fish.isJunk) return;
+
+        if (scriptedLiveBaitPending)
+        {
+            // Lemparan pertama: aktifkan ikan cepat (pasti lepas jadi Umpan Hidup) & freeze-frame dialog cara tarik ikan!
+            inScriptedFirstFight = true;
+            minigame.TutorialForceEscape = true;
+            GoTo(Step.ReelIntro);
+        }
+        else
+        {
+            // Lemparan kedua (Umpan Hidup): tarik normal tanpa freeze intro lagi!
+            inLiveBaitDemoCatch = false;
+            minigame.TutorialForceEscape = false;
+            GoTo(Step.Reel);
+        }
+    }
+
     private void HandleBarFull() => Advance(Step.Rhythm, Step.Reel);
     private void HandleRhythmFailed() => Advance(Step.Reel, Step.Rhythm);
 
-    // Tarikan selesai (dapat ikan, sampah, lepas, atau putus): jelaskan Umpan Hidup.
-    private void HandleFightEnded(FishData fish, float weight) => Advance(Step.LiveBait, Step.Hook, Step.Reel, Step.Rhythm);
-    private void HandleEscaped(FishData fish) => Advance(Step.LiveBait, Step.Hook, Step.Reel, Step.Rhythm);
-    private void HandleSnapped() => Advance(Step.LiveBait, Step.Hook, Step.Reel, Step.Rhythm);
+    // Branching dinamis saat tarikan/kaitan selesai:
+    // - Cabang SAMPAH: tampilkan dialog khusus pertama kali saja, JANGAN ke Box Es — lempar ulang sampai dapat ikan asli!
+    // - Cabang IKAN ASLI: tunggu ikan mendarat di perahu & Reveal Besar selesai, BARU tunjukkan Box Es!
+    private void HandleFightEnded(FishData fish, float weight)
+    {
+        bool isJunk = fish != null && fish.isJunk;
+
+        if (isJunk)
+        {
+            if (IsActive)
+            {
+                if (!junkHintShown)
+                {
+                    junkHintShown = true;
+                    GoTo(Step.JunkCaught);
+                }
+                else
+                {
+                    // Sampah ke-2 dst di dalam tour: tidak spam dialog lagi, cukup lempar lagi sampai dapat ikan asli.
+                    GoTo(bite.LiveBaitTier > 0 ? Step.LiveBaitCast : Step.Cast);
+                }
+                return;
+            }
+
+            // Di luar tour: kalau ini pertama kali dapat sampah dalam sesi, tampilkan dialog cabang sekali!
+            if (!junkHintShown && enableTutorial)
+            {
+                junkHintShown = true;
+                dayCycle.TimePaused = true;
+                GoTo(Step.JunkCaught);
+            }
+            return;
+        }
+
+        if (!IsActive) return;
+        ClearScriptedFlags();
+        if (Current == Step.Hook || Current == Step.Reel || Current == Step.ReelIntro || Current == Step.Rhythm)
+        {
+            SetFreeze(false);
+            OnStepChanged?.Invoke(Step.Done); // sembunyikan CoachMark sementara selama ikan lompat & Reveal Besar
+            waitingOpenBox = true;
+            pendingOpenBoxTimer = 4.35f;
+        }
+    }
+
+    private void HandleEscaped(FishData fish)
+    {
+        if (!IsActive) return;
+        if (inScriptedFirstFight)
+        {
+            // Fallback jika zona tidak punya tier di atasnya: lempar ulang untuk dapat ikan asli
+            inScriptedFirstFight = false;
+            scriptedLiveBaitPending = false;
+            bite.TutorialForceTier1 = false;
+            minigame.TutorialForceEscape = false;
+            GoTo(Step.Cast);
+            return;
+        }
+        // Belum dapat ikan asli: tetap di loop lempar sampai berhasil menangkap ikan agar Box Es tidak kosong!
+        if (Current == Step.Hook || Current == Step.Reel || Current == Step.Rhythm)
+            GoTo(bite.LiveBaitTier > 0 ? Step.LiveBaitCast : Step.Cast);
+    }
+
+    private void HandleSnapped()
+    {
+        if (!IsActive) return;
+        if (Current == Step.Hook || Current == Step.Reel || Current == Step.Rhythm)
+            GoTo(bite.LiveBaitTier > 0 ? Step.LiveBaitCast : Step.Cast);
+    }
 
     private void HandleBoxOpenChanged(bool open)
     {
-        if (open) Advance(Step.UseBox, Step.OpenBox);
-        else Advance(Step.Dock, Step.UseBox);
+        if (!IsActive) return;
+        if (open)
+        {
+            if (waitingOpenBox)
+            {
+                waitingOpenBox = false;
+                pendingOpenBoxTimer = 0f;
+                GoTo(Step.UseBox);
+                return;
+            }
+            if (Current == Step.OpenBox) GoTo(Step.UseBox);
+        }
+        else
+        {
+            if (Current == Step.UseBox) GoTo(Step.Dock);
+        }
     }
 }
