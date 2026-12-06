@@ -172,10 +172,19 @@ Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 192
 
 ### Background, matahari, awan, cipratan — SUDAH TERPASANG
 - `Env_Pantai/BG` = `Env_Pantai_BG` (Sorting Order -10), arah asli dari artist. Nelayan berdiri di karang kiri tengah dan memancing ke kanan.
-- `Env_Laut/BG` = gambar yang sama, sedikit lebih gelap, **sementara** sampai BG Zona Laut dari artist ada.
+- `Env_Laut/BG` = `Env_Laut_BG` dari artist (sudah ada perahu). Nelayan berdiri di perahu.
+- **Posisi per zona:** `ZoneBackground` (di objek `Economy`) memindah `Fisherman`, `NearWaterPoint`, `FarWaterPoint` ke titik penanda `Env_Pantai/Spots/...` atau `Env_Laut/Spots/...` saat ganti zona. Mau geser posisi nelayan atau titik air di satu zona? Geser objek Spot-nya di Scene view, bukan objek aslinya.
+- **Langit per zona:** `SkyGradient` ada di dalam `Env_Pantai` dan `Env_Laut` (ukuran beda karena cakrawala laut lebih rendah). SkyTint otomatis melewati objek SkyGradient.
 - `Env_Langit` = matahari (-16) dan 3 awan (-15/-14), ikut diwarnai SkyTint.
 - Titik air pelampung: `NearWaterPoint` (-2.96, -1.0) di kanan karang, `FarWaterPoint` (7.4, -0.45) dekat cakrawala.
 - `SplashFx` = `FX_Cipratan` di posisi pelampung saat pelampung jatuh, ikan menyambar, dan ikan ditarik keluar.
+### Juragan di dermaga → komponen **DealerUI** (objek `Canvas/Juragan`) — SUDAH TERPASANG
+- Art di `Art/Characters/Juragan/Default` dan `/Senang` (Body, ArmReel, HandGrip, Timbangan).
+- `Juragan` ditaruh **tepat sebelum `DockPanel`** di Hierarchy, jadi tergambar di belakang panel: hanya kepala dan bahunya yang mengintip di atas header "Warung Dermaga" (kanan). Jangan pindahkan urutannya ke bawah DockPanel.
+- Muncul naik dari balik panel saat tiba di dermaga, bernapas pelan, dan berganti ke **Senang** selama `Happy Time` (1,5 detik) saat Jual Semua, beli upgrade, atau beli barang.
+- Posisi diatur di `Juragan` (Pos X 420, Pos Y 260). Kalau layout panel berubah, geser objek ini saja.
+- Image juragan tidak menghalangi klik (Raycast Target mati).
+
 - Layer Rod dari artist masih berisi gambar senar. Saat kail di air, senar gambar dan senar kode tampil bersamaan. Kalau artist mengirim Rod **tanpa senar**, cukup timpa file PNG-nya (nama sama). Posisinya mungkin perlu digeser sedikit kalau ukuran crop berubah.
 
 ### SFX → komponen **GameAudio** dan **UiClickSound**

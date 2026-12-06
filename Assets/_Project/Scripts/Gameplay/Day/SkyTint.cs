@@ -23,7 +23,8 @@ public class SkyTint : MonoBehaviour
         // Simpan warna asli semua gambar background (termasuk yang sedang nonaktif).
         var list = new System.Collections.Generic.List<SpriteRenderer>();
         foreach (Transform root in roots)
-            list.AddRange(root.GetComponentsInChildren<SpriteRenderer>(true));
+            foreach (SpriteRenderer sr in root.GetComponentsInChildren<SpriteRenderer>(true))
+                if (sr.GetComponent<SkyGradient>() == null) list.Add(sr); // langit gradasi punya warna sendiri
         renderers = list.ToArray();
         baseColors = new Color[renderers.Length];
         for (int i = 0; i < renderers.Length; i++) baseColors[i] = renderers[i].color;
