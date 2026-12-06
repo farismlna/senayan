@@ -8,6 +8,18 @@ public class DayCycle : MonoBehaviour
 {
     public enum Phase { Playing, TimeUp, Setoran, Won, Lost, Title }
 
+    // Satu level = satu zona + satu utang. Lunas di level terakhir = menang.
+    [Serializable]
+    public class Level
+    {
+        [Tooltip("Zona tempat memancing di level ini (tidak bisa pindah zona)")]
+        public FishData.Zone zone;
+        [Tooltip("Utang level ini (Rupiah)")]
+        public int totalDebt = 300000;
+        [Tooltip("Setoran minimum tiap magrib. Elemen 0 = hari 1. Hari terakhir = harus lunas")]
+        public int[] minimumPerDay = { 30000, 50000 };
+    }
+
     [Header("Referensi")]
     [SerializeField] private CastController cast;
     [SerializeField] private BiteSystem bite;
@@ -34,11 +46,20 @@ public class DayCycle : MonoBehaviour
     [Tooltip("Jam munculnya peringatan magrib (17 = 17.00)")]
     [SerializeField] private float warningHour = 17f;
 
+    [Header("Level")]
+    [Tooltip("Urutan level. Lunas di satu level = lanjut ke level berikutnya (uang mulai dari 0, upgrade tetap). Kosong = 1 level memakai angka di Debt, zona bebas dipilih")]
+    [SerializeField] private Level[] levels;
+
     [Header("Layar Judul")]
     [Tooltip("Tampilkan layar judul dulu (perlu klik supaya audio WebGL jalan). Matikan untuk tes cepat")]
     [SerializeField] private bool showTitle = true;
 
     public int Day { get; private set; }
+    // Level sekarang (0 = level pertama).
+    public int LevelIndex { get; private set; }
+    public int LevelCount => levels != null && levels.Length > 0 ? levels.Length : 1;
+    // Masih ada level berikutnya setelah lunas?
+    public bool HasNextLevel => LevelIndex < LevelCount - 1;
     public int TotalDays => totalDays;
     public bool ShowsTitle => showTitle;
     public Phase Current { get; private set; }
@@ -71,6 +92,7 @@ public class DayCycle : MonoBehaviour
     public event Action OnMagribWarning; // sekali per hari, saat jam mencapai warningHour
     public event Action OnWon;
     public event Action OnLost;
+    public event Action<int> OnLevelStarted; // nomor level (0 = pertama)
 
     // Keadaan di awal hari, untuk "Ulangi hari ini".
     private int savedMoney;
@@ -102,6 +124,8 @@ public class DayCycle : MonoBehaviour
 
     private void Start()
     {
+        ApplyLevel(0);
+
         if (!showTitle)
         {
             BeginDay(1);
@@ -217,6 +241,32 @@ public class DayCycle : MonoBehaviour
         Current = Phase.Lost;
         Debug.Log($"GAGAL di hari {Day}. Uang {MoneyFormat.ToRupiah(wallet.Money)}, butuh {MoneyFormat.ToRupiah(Minimum)}");
         OnLost?.Invoke();
+    }
+
+    // Tombol "Lanjut" di layar Lunas: pindah ke level berikutnya, mulai lagi dari hari 1.
+    // Uang kembali 0, upgrade dan umpan tetap tersimpan.
+    public void NextLevel()
+    {
+        if (Current != Phase.Won || !HasNextLevel) return;
+
+        iceBox.TakeAll(); // box es kosong (isinya sudah terjual saat magrib)
+        wallet.SetMoney(0);
+        ApplyLevel(LevelIndex + 1);
+        BeginDay(1);
+    }
+
+    // Pasang utang dan zona sesuai level. Tanpa daftar level: tidak mengubah apa-apa.
+    private void ApplyLevel(int index)
+    {
+        LevelIndex = index;
+        if (levels == null || levels.Length == 0) return;
+
+        Level level = levels[index];
+        debt.SetLevel(level.totalDebt, level.minimumPerDay);
+        location.ZoneLocked = true;
+        location.SetZone(level.zone);
+        Debug.Log($"Level {index + 1}: zona {level.zone}, utang {MoneyFormat.ToRupiah(level.totalDebt)}");
+        OnLevelStarted?.Invoke(index);
     }
 
     // Kembalikan uang, utang, dan upgrade seperti awal hari ini, lalu main lagi hari ini.

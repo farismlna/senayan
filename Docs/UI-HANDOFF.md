@@ -250,3 +250,17 @@ Logikanya sudah terpasang di Main.unity (objek `PerfectCast`, referensi di GameA
 **Zona Laut lewat Joran:** Laut terbuka otomatis saat Joran naik ke level 2 (`Laut Joran Level` di Shop). Baris "Zona Laut" di toko disembunyikan otomatis. Sebaiknya teks deskripsi Joran di toko dan teks `Laut Locked Text` di HudUI menyebut "Upgrade Joran untuk membuka Zona Laut" (teks ditulis tim). Untuk kembali ke cara lama: matikan `Laut From Joran` di Shop.
 
 **Catatan bug "magrib langsung Gagal":** ini aturan game, bukan error. Saat magrib, isi box es dijual dulu; kalau uang masih kurang dari minimum setor (hari 1: Rp30.000, hari 2: Rp50.000, hari 3: sisa utang), game langsung ke layar Gagal tanpa layar setoran. `Reason Text` di atas membuat alasannya terlihat pemain.
+
+## 10. Sistem level: Pantai lalu Laut
+
+Daftar level ada di komponen **DayCycle → Levels** (Zone, Total Debt, Minimum Per Day per level). Sekarang:
+- **Level 1:** Pantai, utang Rp300.000, minimum 30k / 50k, hari 3 wajib lunas.
+- **Level 2:** Laut, utang Rp750.000, minimum 75k / 125k, hari 3 wajib lunas.
+
+Lunas di level 1 → layar `EndPanel` menampilkan "LUNAS!" dan tombol baru **NextLevelButton** (label "Lanjut", tombol "Main lagi" disembunyikan). Klik Lanjut: uang jadi Rp0, utang level 2 dipasang, mulai hari 1 di Zona Laut. Upgrade, umpan, dan stok tetap tersimpan. Lunas di level terakhir = menang seperti biasa.
+
+Selama memakai level, zona dikunci: tombol pindah zona di HUD disembunyikan. "Laut From Joran" di Shop tidak berpengaruh lagi (tidak apa-apa dibiarkan). Kosongkan daftar Levels untuk kembali ke cara lama (satu level, pindah zona bebas).
+
+**Perlu dikerjakan tim (UI/teks):**
+- `EndUI → Reason Text` masih kosong. Pasang Text di `EndPanel` supaya keterangan `Level Clear Reason` (placeholder "Lanjut ke Zona Laut") dan alasan Gagal tampil.
+- Label tombol "Lanjut", teks judul layar judul ("3 hari melunasi utang juragan"), dan HUD belum menyebut level. Tulis ulang sesuai gaya tim.

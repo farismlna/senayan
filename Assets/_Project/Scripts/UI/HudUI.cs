@@ -79,8 +79,8 @@ public class HudUI : MonoBehaviour
         goDockButton.gameObject.SetActive(location.Current == LocationController.Place.Sea);
         goDockButton.interactable = location.CanGoToDock;
 
-        // Tombol pindah zona juga hanya di laut.
-        zoneButton.gameObject.SetActive(location.Current == LocationController.Place.Sea);
+        // Tombol pindah zona hanya di laut, dan disembunyikan kalau zona dikunci oleh level.
+        zoneButton.gameObject.SetActive(location.Current == LocationController.Place.Sea && !location.ZoneLocked);
         zoneButton.interactable = location.CanSwitchZone;
         if (location.CurrentZone == FishData.Zone.Laut) zoneLabel.text = toPantaiText;
         else zoneLabel.text = location.LautUnlocked ? toLautText : lautLockedText;

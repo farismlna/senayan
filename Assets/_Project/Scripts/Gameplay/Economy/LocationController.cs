@@ -31,8 +31,10 @@ public class LocationController : MonoBehaviour
 
     // Boleh ke dermaga hanya saat di laut dan kail tidak sedang di air.
     public bool CanGoToDock => Current == Place.Sea && cast.State == CastController.CastState.Idle;
+    // Dinyalakan DayCycle kalau memakai sistem level: zona ditentukan level, tidak bisa pindah sendiri.
+    public bool ZoneLocked { get; set; }
     // Pindah zona: syaratnya sama dengan ke dermaga, dan Zona Laut harus sudah dibuka.
-    public bool CanSwitchZone => CanGoToDock && (CurrentZone == FishData.Zone.Laut || LautUnlocked);
+    public bool CanSwitchZone => !ZoneLocked && CanGoToDock && (CurrentZone == FishData.Zone.Laut || LautUnlocked);
 
     public event Action<Place> OnPlaceChanged;
     public event Action<FishData.Zone> OnZoneChanged;

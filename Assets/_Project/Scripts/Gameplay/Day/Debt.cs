@@ -54,6 +54,14 @@ public class Debt : MonoBehaviour
         return interest;
     }
 
+    // Mulai utang baru untuk satu level (dipanggil DayCycle).
+    public void SetLevel(int total, int[] minimums)
+    {
+        totalDebt = total;
+        if (minimums != null) minimumPerDay = minimums;
+        SetRemaining(total);
+    }
+
     // Atur sisa utang langsung (dipakai saat "Ulangi hari ini").
     public void SetRemaining(int amount)
     {
