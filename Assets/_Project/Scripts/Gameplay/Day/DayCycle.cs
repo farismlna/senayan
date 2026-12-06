@@ -158,6 +158,7 @@ public class DayCycle : MonoBehaviour
         warned = false;
         EndedByTackle = false;
         tackle.Refill(); // stok set pancing penuh lagi tiap pagi
+        bite.ClearLiveBait(); // umpan hidup tidak terbawa ke hari berikutnya
 
         // Hari 1 langsung di laut. Hari berikutnya mulai di dermaga supaya bisa belanja dulu.
         location.SetPlaceInstant(day == 1 ? LocationController.Place.Sea : LocationController.Place.Dock);
@@ -206,8 +207,8 @@ public class DayCycle : MonoBehaviour
             return;
         }
 
-        int interest = debt.ApplyInterest();
-        Debug.Log($"Bunga malam ini {MoneyFormat.ToRupiah(interest)}. Sisa utang {MoneyFormat.ToRupiah(debt.Remaining)}");
+        int interest = debt.ApplyInterest(); // bunga 0 = utang tidak bertambah
+        if (interest > 0) Debug.Log($"Bunga malam ini {MoneyFormat.ToRupiah(interest)}. Sisa utang {MoneyFormat.ToRupiah(debt.Remaining)}");
         BeginDay(Day + 1);
     }
 

@@ -59,9 +59,10 @@ public class SetoranUI : MonoBehaviour
         if (!visible) return;
 
         // Teks di bawah ini placeholder, boleh diganti tim.
-        string interest = dayCycle.HasInterestTonight
-            ? $"Bunga malam ini {Mathf.RoundToInt(debt.InterestRate * 100)}% dari sisa utang"
-            : "Hari terakhir: harus lunas";
+        // Bunga 0 (dimatikan) = baris bunga tidak ditampilkan.
+        string interest = !dayCycle.HasInterestTonight ? "Hari terakhir: harus lunas"
+            : debt.InterestRate > 0f ? $"Bunga malam ini {Mathf.RoundToInt(debt.InterestRate * 100)}% dari sisa utang"
+            : "";
         infoText.text =
             $"Magrib hari {dayCycle.Day}\n" +
             $"Uang: {MoneyFormat.ToRupiah(wallet.Money)}\n" +

@@ -135,7 +135,13 @@ public class BiteSystem : MonoBehaviour
 
     private void HandleBobberLanded(float depth)
     {
-        SetLiveBaitTier(0);
+        if (LiveBaitTier > 0)
+        {
+            // Lemparan ulang dengan umpan hidup: ikan kecil tadi jadi umpannya, umpan di tas tidak terpakai.
+            activeBait = BaitBag.BaitType.None;
+            StartWaiting();
+            return;
+        }
         activeBait = baitBag != null ? baitBag.UseSelected() : BaitBag.BaitType.None;
         if (activeBait != BaitBag.BaitType.None) Debug.Log($"Pakai umpan {activeBait}");
         StartWaiting();
@@ -224,7 +230,8 @@ public class BiteSystem : MonoBehaviour
             Debug.Log($"{fish.fishName} lepas tapi terluka, jadi umpan hidup! Tunggu ikan tier {nextTier}...");
             OnLiveBait?.Invoke(fish);
             bobber.StopBite();
-            StartWaiting();
+            // Kail digulung dulu; pemain harus melempar ulang. Pelampung tetap kuning sampai umpan hidup dipakai.
+            cast.ReelIn();
             return;
         }
 
@@ -239,6 +246,9 @@ public class BiteSystem : MonoBehaviour
         OnLineSnapped?.Invoke();
         cast.ReelIn();
     }
+
+    // Hapus umpan hidup yang belum terpakai (dipakai DayCycle saat hari baru dimulai).
+    public void ClearLiveBait() => SetLiveBaitTier(0);
 
     // Ubah umpan hidup sekaligus warna pelampung, supaya pemain tahu ada umpan hidup.
     private void SetLiveBaitTier(int tier)

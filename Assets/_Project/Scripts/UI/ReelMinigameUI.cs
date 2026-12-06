@@ -24,6 +24,10 @@ public class ReelMinigameUI : MonoBehaviour
     [SerializeField] private Image catchBoxImage;
     [Tooltip("Ikon ikan. Anchor bawah-tengah, Pivot tengah")]
     [SerializeField] private RectTransform fishIcon;
+    [Tooltip("(Opsional) Image di Fish Icon. Diisi gambar ikan yang sedang ditarik, dihitamkan jadi siluet misterius")]
+    [SerializeField] private Image fishImage;
+    [Tooltip("Warna siluet ikan (hitam = ikan misterius)")]
+    [SerializeField] private Color silhouetteColor = Color.black;
     [SerializeField] private Color boxInColor = new Color(0.45f, 0.8f, 0.35f, 0.85f);
     [SerializeField] private Color boxOutColor = new Color(0.95f, 0.85f, 0.65f, 0.85f);
 
@@ -75,6 +79,15 @@ public class ReelMinigameUI : MonoBehaviour
         catchBox.sizeDelta = new Vector2(catchBox.sizeDelta.x, minigame.BoxSize * h);
         fishIcon.anchoredPosition = new Vector2(fishIcon.anchoredPosition.x, minigame.FishPos * h);
         catchBoxImage.color = minigame.FishInBox ? boxInColor : boxOutColor;
+
+        // Siluet ikan: pakai gambar ikan yang sedang ditarik, diwarnai hitam.
+        FishData fish = minigame.CurrentFish;
+        if (fishImage != null && fish != null && fish.sprite != null && fishImage.sprite != fish.sprite)
+        {
+            fishImage.sprite = fish.sprite;
+            fishImage.preserveAspect = true;
+            fishImage.color = silhouetteColor;
+        }
 
         // Tegangan: makin penuh makin merah, dan panel bergetar saat hampir putus.
         tensionFill.localScale = new Vector3(minigame.Tension, 1f, 1f);
