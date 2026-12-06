@@ -44,7 +44,7 @@ public class ReelMinigame : MonoBehaviour
     [Header("Senar (upgrade) = tegangan")]
     [SerializeField, Range(1, 3)] private int senarLevel = 1;
     [Tooltip("Tegangan naik per detik saat ikan di luar kotak, per level Senar. Penuh (1) = putus")]
-    [SerializeField] private float[] tensionPerLevel = { 0.3f, 0.22f, 0.15f };
+    [SerializeField] private float[] tensionPerLevel = { 0.255f, 0.187f, 0.1275f };
     [Tooltip("Tegangan turun per detik saat ikan di dalam kotak")]
     [SerializeField] private float tensionRelax = 0.2f;
 

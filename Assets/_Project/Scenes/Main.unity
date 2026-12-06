@@ -3681,9 +3681,9 @@ MonoBehaviour:
   - 0.35
   senarLevel: 1
   tensionPerLevel:
-  - 0.3
-  - 0.22
-  - 0.15
+  - 0.255
+  - 0.187
+  - 0.1275
   tensionRelax: 0.2
   rhythm: {fileID: 162680717}
   rhythmFailBar: 0.6
