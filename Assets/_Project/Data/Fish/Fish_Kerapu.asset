@@ -21,4 +21,4 @@ MonoBehaviour:
   maxDepth: 1
   minWeight: 3
   maxWeight: 15
-  basePrice: 80000
+  basePrice: 40000

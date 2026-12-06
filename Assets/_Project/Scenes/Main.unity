@@ -4857,7 +4857,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Rp200.000
+  m_Text: Rp300.000
 --- !u!222 &227365656
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -15484,7 +15484,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Debt
   wallet: {fileID: 1431359425}
-  totalDebt: 200000
+  totalDebt: 300000
   minimumPerDay: 3075000050c30000
   interestRate: 0
 --- !u!4 &885026870
