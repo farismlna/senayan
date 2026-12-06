@@ -31,9 +31,19 @@ namespace Senayan.EditorTools
         [MenuItem("Senayan/Fase 6 - Polish Ekonomi Laut, Rhythm, Travel & Magrib", false, 60)]
         public static void SetupFase6()
         {
+            RunFase6(travelOnly: false, showDialog: true);
+        }
+
+        public static void ApplyRealBoatToTravelSilent()
+        {
+            RunFase6(travelOnly: true, showDialog: false);
+        }
+
+        private static void RunFase6(bool travelOnly, bool showDialog)
+        {
             if (EditorApplication.isPlaying)
             {
-                EditorUtility.DisplayDialog("Senayan Fase 6", "Matikan Play Mode dulu (klik ▶) sebelum menjalankan Fase 6.", "OK");
+                EditorUtility.DisplayDialog("Senayan Setup", "Matikan Play Mode dulu (klik ▶) sebelum menjalankan setup.", "OK");
                 return;
             }
 
@@ -48,7 +58,7 @@ namespace Senayan.EditorTools
 
             if (!scene.IsValid() || canvas == null)
             {
-                EditorUtility.DisplayDialog("Senayan Fase 6", "Pastikan scene Main.unity terbuka dan memiliki Canvas.", "OK");
+                EditorUtility.DisplayDialog("Senayan Setup", "Pastikan scene Main.unity terbuka dan memiliki Canvas.", "OK");
                 return;
             }
 
@@ -57,24 +67,39 @@ namespace Senayan.EditorTools
             Sprite uiSprite  = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
 
             Undo.IncrementCurrentGroup();
-            Undo.SetCurrentGroupName("Senayan - Fase 6 Polish");
+            Undo.SetCurrentGroupName(travelOnly ? "Senayan - Pasang Perahu Asli di TravelOverlay" : "Senayan - Fase 6 Polish");
             int undoGroup = Undo.GetCurrentGroup();
 
-            // 1. Update harga Final Upgrade (Level 3) +10k..15k di Shop Main.unity
-            if (shop != null) ApplyFinalUpgradePrices(shop);
+            if (!travelOnly)
+            {
+                // 1. Update harga Final Upgrade (Level 3) +10k..15k di Shop Main.unity
+                if (shop != null) ApplyFinalUpgradePrices(shop);
 
-            // 2. Wire DayCycle.rhythm & LocationController.dayCycle
-            if (dayCycle != null && rhythm != null) WireRef(dayCycle, "rhythm", rhythm);
-            if (location != null && dayCycle != null) WireRef(location, "dayCycle", dayCycle);
+                // 2. Wire DayCycle.rhythm & LocationController.dayCycle
+                if (dayCycle != null && rhythm != null) WireRef(dayCycle, "rhythm", rhythm);
+                if (location != null && dayCycle != null) WireRef(location, "dayCycle", dayCycle);
 
-            // 3. Tambahkan Step.TackleBrokenHint ke TutorialUI secara non-destruktif
-            if (tutUI != null) EnsureTackleBrokenTutorialStep(tutUI, canvas.transform);
+                // 3. Tambahkan Step.TackleBrokenHint ke TutorialUI secara non-destruktif
+                if (tutUI != null) EnsureTackleBrokenTutorialStep(tutUI, canvas.transform);
+            }
 
-            // 4. Bangun Mini-Cutscene TravelOverlay (Dermaga <-> Melaut) & wire ke DockUI
+            // 4. Bangun Mini-Cutscene TravelOverlay (Dermaga <-> Melaut) memakai Prop_Perahu.png asli!
             if (dockUI != null) BuildTravelMiniCutscene(canvas.transform, dockUI, fontDisplay, fontBody, uiSprite);
 
             Undo.CollapseUndoOperations(undoGroup);
             EditorSceneManager.MarkSceneDirty(scene);
+
+            if (travelOnly)
+            {
+                if (showDialog)
+                {
+                    EditorUtility.DisplayDialog(
+                        "Perahu Asli Terpasang!",
+                        "Asset perahu asli dari Env_Laut_BG (Prop_Perahu.png) sudah dipasang ke layar berlayar Dermaga <-> Melaut!\n\nTekan Ctrl+S lalu Play (▶) untuk cek!",
+                        "Siap!");
+                }
+                return;
+            }
 
             Debug.Log("[SenayanFase6Setup] Fase 6 selesai: Harga Lv3, Harga Ikan Laut, Rhythm Laut, Travel Mini-Cutscene, Antrean Magrib & Pengingat Set Pancing siap!");
             EditorUtility.DisplayDialog(
@@ -83,7 +108,7 @@ namespace Senayan.EditorTools
                 "• Harga Final Upgrade Lv3: Joran 95k, Kail 75k, Senar 55k, Box Es 50k\n" +
                 "• Harga Ikan Zona Laut diseimbangkan (Tongkol 16k, Cakalang 38k, Tenggiri 75k, Tuna 135k; Pantai tetap)\n" +
                 "• Rhythm Zona Laut berpola dinamis (2x, 3x, full spam rush) dengan not burst keemasan\n" +
-                "• Mini-Cutscene perahu & nelayan berlayar saat Ke Dermaga / Melaut\n" +
+                "• Mini-Cutscene perahu asli (Prop_Perahu.png) & nelayan berlayar saat Ke Dermaga / Melaut\n" +
                 "• Antrean Magrib tanpa celah saat strike/Box Es penuh + blokir transisi menjelang magrib\n" +
                 "• Dialog pengingat upgrade otomatis saat pertama kali senar/set pancing putus\n\n" +
                 "Tekan Ctrl+S lalu klik Play (▶) untuk tes!",
@@ -233,14 +258,14 @@ namespace Senayan.EditorTools
                 cloud2Rt.sizeDelta = new Vector2(290f, 142f);
             }
 
-            // 4. Lapisan laut belakang (horizon)
+            // 4. Satu warna air laut yang menyatu mulus (sesuai biru laut Env_Laut_BG) tanpa garis potong di belakang perahu!
             GameObject seaBack = CreateImage("TravelSeaBack", overlayTf, null, Color.white);
             RectTransform sbRt = (RectTransform)seaBack.transform;
             sbRt.anchorMin = new Vector2(0f, 0f);
             sbRt.anchorMax = new Vector2(1f, 0.5f);
             sbRt.offsetMin = Vector2.zero;
             sbRt.offsetMax = new Vector2(0f, 10f);
-            seaBack.AddComponent<UiGradient>().Configure(UiGradient.Direction.Vertical, ColSeaBack, ColNavyDeep);
+            seaBack.AddComponent<UiGradient>().Configure(UiGradient.Direction.Vertical, Hex("#16528A"), Hex("#0F3866"));
 
             // 5. Perahu + Nelayan in-game (melaju & terombang-ambing ombak!)
             GameObject boatGo = new GameObject("TravelBoat", typeof(RectTransform));
@@ -253,44 +278,54 @@ namespace Senayan.EditorTools
             boatRt.sizeDelta = Vector2.zero;
             boatRt.localScale = Vector3.one;
 
-            // Rig Nelayan in-game di atas perahu
+            // Rig Nelayan in-game berdiri di dalam perahu asli
             GameObject fisherSeat = new GameObject("FisherInBoat", typeof(RectTransform));
             Undo.RegisterCreatedObjectUndo(fisherSeat, "Create FisherInBoat");
             fisherSeat.transform.SetParent(boatRt, false);
             RectTransform fsRt = (RectTransform)fisherSeat.transform;
             fsRt.anchorMin = fsRt.anchorMax = new Vector2(0.5f, 0.5f);
             fsRt.pivot = new Vector2(0.5f, 0f);
-            fsRt.anchoredPosition = new Vector2(-18f, -10f);
+            fsRt.anchoredPosition = new Vector2(20f, -12f);
             fsRt.sizeDelta = Vector2.zero;
-            fsRt.localScale = new Vector3(0.52f, 0.52f, 1f);
+            fsRt.localScale = new Vector3(0.50f, 0.50f, 1f);
             CopyFisherDefaultParts(fsRt);
 
-            // Badan perahu kayu bergaya pixel UI di depan kaki nelayan
-            GameObject hull = CreateImage("BoatHull", boatRt, uiSprite, ColWood);
-            hull.GetComponent<Image>().type = Image.Type.Sliced;
-            RectTransform hRt = (RectTransform)hull.transform;
-            hRt.anchorMin = hRt.anchorMax = new Vector2(0.5f, 0.5f);
-            hRt.pivot = new Vector2(0.5f, 0.5f);
-            hRt.anchoredPosition = new Vector2(8f, -14f);
-            hRt.sizeDelta = new Vector2(290f, 52f);
-            EnsureOutlineAndShadow(hull, ColBrown, 3f, 4f);
+            // Asset perahu asli dari artist (diambil dari Env_Laut_BG.png -> Prop_Perahu.png)!
+            Sprite boatSprite = LoadOrImportBoatSprite("Assets/_Project/Art/Environment/Prop_Perahu.png");
+            if (boatSprite != null)
+            {
+                GameObject hull = CreateImage("BoatHull", boatRt, boatSprite, Color.white);
+                hull.GetComponent<Image>().preserveAspect = true;
+                RectTransform hRt = (RectTransform)hull.transform;
+                hRt.anchorMin = hRt.anchorMax = new Vector2(0.5f, 0.5f);
+                hRt.pivot = new Vector2(0.5f, 0.5f);
+                hRt.anchoredPosition = new Vector2(0f, -8f);
+                hRt.sizeDelta = new Vector2(540f, 124f);
+            }
+            else
+            {
+                GameObject hull = CreateImage("BoatHull", boatRt, uiSprite, ColWood);
+                hull.GetComponent<Image>().type = Image.Type.Sliced;
+                RectTransform hRt = (RectTransform)hull.transform;
+                hRt.anchorMin = hRt.anchorMax = new Vector2(0.5f, 0.5f);
+                hRt.pivot = new Vector2(0.5f, 0.5f);
+                hRt.anchoredPosition = new Vector2(8f, -14f);
+                hRt.sizeDelta = new Vector2(290f, 52f);
+                EnsureOutlineAndShadow(hull, ColBrown, 3f, 4f);
+            }
 
-            GameObject hullTrim = CreateImage("BoatTrim", hull.transform, null, ColOrange);
-            RectTransform htRt = (RectTransform)hullTrim.transform;
-            htRt.anchorMin = new Vector2(0f, 1f);
-            htRt.anchorMax = new Vector2(1f, 1f);
-            htRt.pivot = new Vector2(0.5f, 1f);
-            htRt.anchoredPosition = new Vector2(0f, -6f);
-            htRt.sizeDelta = new Vector2(-16f, 8f);
-
-            // 6. Ombak depan (menutup bagian bawah lambung perahu agar tampak mengapung!)
+            // 6. Gradien gelap halus HANYA di bawah dekat loading bar (jauh di bawah perahu, tidak memotong warna air laut!)
             GameObject seaFront = CreateImage("TravelSeaFront", overlayTf, null, Color.white);
             RectTransform sfRt = (RectTransform)seaFront.transform;
             sfRt.anchorMin = new Vector2(0f, 0f);
-            sfRt.anchorMax = new Vector2(1f, 0.5f);
-            sfRt.offsetMin = new Vector2(-80f, 0f);
-            sfRt.offsetMax = new Vector2(80f, -72f);
-            seaFront.AddComponent<UiGradient>().Configure(UiGradient.Direction.Vertical, ColSeaFront, ColNavyDeep);
+            sfRt.anchorMax = new Vector2(1f, 0f);
+            sfRt.pivot = new Vector2(0.5f, 0f);
+            sfRt.anchoredPosition = Vector2.zero;
+            sfRt.sizeDelta = new Vector2(0f, 250f);
+            seaFront.AddComponent<UiGradient>().Configure(
+                UiGradient.Direction.Vertical,
+                new Color(ColNavyDeep.r, ColNavyDeep.g, ColNavyDeep.b, 0f),
+                new Color(ColNavyDeep.r, ColNavyDeep.g, ColNavyDeep.b, 0.85f));
 
             // 7. Letterbox tipis sinematik
             CreateBar("TravelLetterboxTop", overlayTf, true, 54f, ColNavyDeep);
@@ -354,6 +389,21 @@ namespace Senayan.EditorTools
             dso.FindProperty("travelWaveFront").objectReferenceValue = sfRt;
             dso.ApplyModifiedProperties();
             EditorUtility.SetDirty(dockUI);
+        }
+
+        private static Sprite LoadOrImportBoatSprite(string assetPath)
+        {
+            TextureImporter ti = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (ti != null && (ti.textureType != TextureImporterType.Sprite || ti.filterMode != FilterMode.Point))
+            {
+                ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single;
+                ti.alphaIsTransparency = true;
+                ti.filterMode = FilterMode.Point;
+                ti.mipmapEnabled = false;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(assetPath);
         }
 
         private static void CopyFisherDefaultParts(Transform parent)

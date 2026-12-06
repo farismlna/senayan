@@ -40,7 +40,8 @@ namespace Senayan.EditorTools
             { Tutorial.Step.Dock,         "FREEZE DIALOG: tekan Spasi/Enter atau Lanjut (Tour selesai)" },
             { Tutorial.Step.LiveBaitHint, "FREEZE DIALOG (di luar tour): muncul sekali saat umpan hidup pertama" },
             { Tutorial.Step.JunkCaught,       "BRANCHING FREEZE DIALOG (sekali per sesi): saat pertama kali dapat sampah" },
-            { Tutorial.Step.TackleBrokenHint, "FREEZE DIALOG (sekali per sesi): pengingat upgrade saat pertama kali set pancing putus" },
+            { Tutorial.Step.TackleBrokenHint,   "FREEZE DIALOG (sekali per sesi): pengingat upgrade saat pertama kali set pancing putus" },
+            { Tutorial.Step.LiveBaitStreakHint, "FREEZE DIALOG (sekali per sesi): pengingat Umpan Hidup setelah 3x tangkapan berturut tanpa Umpan Hidup" },
         };
 
         private struct FieldSpec

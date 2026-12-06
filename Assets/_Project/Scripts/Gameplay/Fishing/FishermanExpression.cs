@@ -10,6 +10,7 @@ public class FishermanExpression : MonoBehaviour
     [Header("Sumber Data")]
     [SerializeField] private BiteSystem bite;
     [SerializeField] private ReelMinigame minigame;
+    [SerializeField] private CastController cast;
 
     [Header("Tampilan")]
     [Tooltip("SpriteRenderer di dekat kepala nelayan (anak objek nelayan). Sorting Order di atas badan")]
@@ -37,6 +38,7 @@ public class FishermanExpression : MonoBehaviour
 
     private void Awake()
     {
+        if (cast == null) cast = FindFirstObjectByType<CastController>();
         baseScale = overlay.transform.localScale;
         overlay.gameObject.SetActive(false);
     }
@@ -49,7 +51,7 @@ public class FishermanExpression : MonoBehaviour
         bite.OnFishEscaped += HandleEscaped;
         bite.OnLineSnapped += HandleSad;
         bite.OnFishMissed += HandleSad;
-        if (perfectCast != null) perfectCast.OnPerfect += HandlePerfect;
+        if (cast != null) cast.OnCast += HandleCast;
     }
 
     private void OnDisable()
@@ -60,7 +62,7 @@ public class FishermanExpression : MonoBehaviour
         bite.OnFishEscaped -= HandleEscaped;
         bite.OnLineSnapped -= HandleSad;
         bite.OnFishMissed -= HandleSad;
-        if (perfectCast != null) perfectCast.OnPerfect -= HandlePerfect;
+        if (cast != null) cast.OnCast -= HandleCast;
     }
 
     private void Update()
@@ -83,7 +85,13 @@ public class FishermanExpression : MonoBehaviour
 
     private void HandleEscaped(FishData fish) => Show(sad);
     private void HandleSad() => Show(sad);
-    private void HandlePerfect(float meters) => Show(perfect);
+
+    // Emoji bintang muncul saat pemain melempar kail dengan buff Umpan Hidup (pelampung kuning) aktif!
+    private void HandleCast()
+    {
+        if (bite != null && bite.LiveBaitTier > 0)
+            Show(perfect);
+    }
 
     // Muncul membal -> goyang -> diam sebentar -> memudar.
     private void Show(Sprite sprite)

@@ -64,6 +64,8 @@ public class BiteSystem : MonoBehaviour
     public bool IsBiting { get; private set; }
     // Tier ikan yang akan menyambar umpan hidup. 0 = tidak ada umpan hidup.
     public int LiveBaitTier { get; private set; }
+    // True jika tangkapan terakhir dipancing menggunakan buff Umpan Hidup (dibaca Tutorial untuk pengingat 3x).
+    public bool LastCatchUsedLiveBait { get; private set; }
 
     // Dikirim saat ikan berhasil dikait (sebelum minigame).
     // Pelampung tenggelam: ada ikan menyambar (belum dikait).
@@ -82,6 +84,7 @@ public class BiteSystem : MonoBehaviour
 
     private FishData bitingFish;
     private float bitingWeight;
+    private bool bitingUsedLiveBait;
     private Coroutine waitRoutine;
     private BaitBag.BaitType activeBait; // umpan yang terpasang di lemparan ini
     private bool fastBite;               // lemparan ini pas: tunggu pertama dipercepat
@@ -189,6 +192,7 @@ public class BiteSystem : MonoBehaviour
                 if (Random.value > biteChance) continue; // belum ada yang tertarik, tunggu lagi
             }
 
+            bool fromLiveBait = LiveBaitTier > 0;
             FishData fish = PickFish(cast.CurrentDepth);
             // Umpan hidup habis dimakan begitu ada yang menyambar. Warna pelampung tetap kuning
             // sampai tarikan selesai (dikembalikan di RefreshBobberColor), supaya pemain tahu ini ikan besar.
@@ -198,6 +202,7 @@ public class BiteSystem : MonoBehaviour
             // Ada yang menyambar!
             bitingFish = fish;
             bitingWeight = fish.RandomWeight();
+            bitingUsedLiveBait = fromLiveBait;
             IsBiting = true;
             bobber.PlayBite();
             OnFishBite?.Invoke();
@@ -232,6 +237,7 @@ public class BiteSystem : MonoBehaviour
 
     private void HandleCaught(FishData fish, float weight)
     {
+        LastCatchUsedLiveBait = bitingUsedLiveBait;
         Debug.Log($"Dapat {fish.fishName} {weight:0.0} kg, harga Rp{fish.GetPrice(weight)}");
         RefreshBobberColor();
         OnFishCaught?.Invoke(fish, weight);

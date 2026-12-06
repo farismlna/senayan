@@ -26,7 +26,8 @@ public class Tutorial : MonoBehaviour
         ReelIntro = 12,   // DIALOG FREEZE: tepat saat ikan pertama terkait (Spasi / Lanjut)
         LiveBaitCast = 13,// aksi: lempar ulang dengan pelampung kuning (Umpan Hidup)
         JunkCaught = 14,  // BRANCHING DIALOG FREEZE (sekali per sesi): saat pertama kali dapat sampah!
-        TackleBrokenHint = 15 // DIALOG FREEZE (sekali per sesi): pengingat upgrade alat saat pertama kali senar/set pancing putus!
+        TackleBrokenHint = 15, // DIALOG FREEZE (sekali per sesi): pengingat upgrade alat saat pertama kali senar/set pancing putus!
+        LiveBaitStreakHint = 16 // DIALOG FREEZE (sekali per sesi): pengingat Umpan Hidup setelah 3x tangkapan berturut tanpa Umpan Hidup!
     }
 
     [Header("Sumber Event")]
@@ -46,6 +47,7 @@ public class Tutorial : MonoBehaviour
     private static bool liveBaitHintShown;
     private static bool junkHintShown;
     private static bool tackleBrokenHintShown;
+    private static bool liveBaitStreakHintShown;
 
     // True selama dialog freeze-frame sedang menahan game (Time.timeScale = 0).
     public static bool IsFreezing { get; private set; }
@@ -66,6 +68,7 @@ public class Tutorial : MonoBehaviour
         || Current == Step.LiveBait
         || Current == Step.JunkCaught
         || Current == Step.TackleBrokenHint
+        || Current == Step.LiveBaitStreakHint
         || Current == Step.OpenBox
         || Current == Step.Dock
         || Current == Step.LiveBaitHint;
@@ -74,6 +77,7 @@ public class Tutorial : MonoBehaviour
     public bool NeedsNextButton => IsFreezeStep;
     public bool IsShowingHint =>
         Current == Step.LiveBaitHint
+        || Current == Step.LiveBaitStreakHint
         || (Current == Step.JunkCaught && !IsActive)
         || (Current == Step.TackleBrokenHint && !IsActive);
 
@@ -114,6 +118,10 @@ public class Tutorial : MonoBehaviour
     private bool waitingTackleHint;
     private float pendingTackleHintTimer;
     private bool tackleOutsideTourPending;
+    // Penghitung tangkapan berturut-turut tanpa buff Umpan Hidup -> ingatkan setelah 3x!
+    private int nonLiveBaitCatchStreak;
+    private bool waitingStreakHint;
+    private float pendingStreakHintTimer;
 
     private void Awake()
     {
@@ -199,6 +207,22 @@ public class Tutorial : MonoBehaviour
             return;
         }
 
+        if (waitingStreakHint && !PauseMenu.IsPaused)
+        {
+            pendingStreakHintTimer -= Time.deltaTime;
+            if (pendingStreakHintTimer <= 0f && !CatchPopupUI.IsBigRevealPlaying)
+            {
+                waitingStreakHint = false;
+                pendingStreakHintTimer = 0f;
+                if (!IsActive && dayCycle.Current == DayCycle.Phase.Playing)
+                {
+                    dayCycle.TimePaused = true;
+                    GoTo(Step.LiveBaitStreakHint);
+                }
+            }
+            return;
+        }
+
         if (waitingOpenBox && !PauseMenu.IsPaused)
         {
             pendingOpenBoxTimer -= Time.deltaTime;
@@ -249,6 +273,7 @@ public class Tutorial : MonoBehaviour
             case Step.LiveBaitHint:
             case Step.JunkCaught:
             case Step.TackleBrokenHint:
+            case Step.LiveBaitStreakHint:
                 if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
                 {
                     ConsumeSpaceFrame = Time.frameCount;
@@ -278,6 +303,8 @@ public class Tutorial : MonoBehaviour
         waitingTackleHint = false;
         pendingTackleHintTimer = 0f;
         tackleOutsideTourPending = false;
+        waitingStreakHint = false;
+        pendingStreakHintTimer = 0f;
         bite.TutorialForceTier1 = true;
         minigame.TutorialForceEscape = false;
         dayCycle.TimePaused = true;
@@ -326,6 +353,7 @@ public class Tutorial : MonoBehaviour
                 Finish();
                 break;
             case Step.LiveBaitHint:
+            case Step.LiveBaitStreakHint:
                 HideHint();
                 break;
         }
@@ -399,6 +427,8 @@ public class Tutorial : MonoBehaviour
         waitingTackleHint = false;
         pendingTackleHintTimer = 0f;
         tackleOutsideTourPending = false;
+        waitingStreakHint = false;
+        pendingStreakHintTimer = 0f;
         if (bite != null) bite.TutorialForceTier1 = false;
         if (minigame != null) minigame.TutorialForceEscape = false;
     }
@@ -504,7 +534,28 @@ public class Tutorial : MonoBehaviour
             return;
         }
 
-        if (!IsActive) return;
+        if (!IsActive)
+        {
+            // Di luar tour: lacak 3x berturut-turut menangkap ikan tanpa buff Umpan Hidup -> ingatkan fitur Umpan Hidup!
+            if (enableTutorial && !liveBaitStreakHintShown && fish != null && !fish.isJunk)
+            {
+                if (bite != null && bite.LastCatchUsedLiveBait)
+                {
+                    nonLiveBaitCatchStreak = 0;
+                }
+                else
+                {
+                    nonLiveBaitCatchStreak++;
+                    if (nonLiveBaitCatchStreak >= 3)
+                    {
+                        liveBaitStreakHintShown = true;
+                        waitingStreakHint = true;
+                        pendingStreakHintTimer = 4.35f;
+                    }
+                }
+            }
+            return;
+        }
         ClearScriptedFlags();
         if (Current == Step.Hook || Current == Step.Reel || Current == Step.ReelIntro || Current == Step.Rhythm)
         {
