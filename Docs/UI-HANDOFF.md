@@ -150,7 +150,7 @@ Bagian ini bukan UI, tapi sama-sama perlu drag di `Main.unity`. Kerjakan oleh si
 
 ### Pose nelayan → komponen **FishermanPose** (di objek `Fisherman`) — SUDAH TERPASANG
 Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 1920x1080, PPU 108). Di scene:
-`Fisherman` (posisi = kaki, berdiri di karang kiri tengah; Scale 0.55 supaya muat di karang) → `Visual` → `Pose_Default`, `Pose_AncangAncang`, `Pose_RollAtas`, `Pose_RollBawah`, `Pose_Marah`, `Pose_Sedih`, `Pose_Senang`, `Pose_TaruhIkan`. Tiap set berisi lapisan Rod (order 10), Body (11), ArmReel (12), HandGrip (13), Simbol/Awan (14), Icebox (15).
+`Fisherman` (posisi = kaki, berdiri di karang kiri tengah; Scale 0.44 sesuai acuan artist) → `Visual` → `Pose_Default`, `Pose_AncangAncang`, `Pose_RollAtas`, `Pose_RollBawah`, `Pose_Marah`, `Pose_Sedih`, `Pose_Senang`, `Pose_TaruhIkan`. Tiap set berisi lapisan Rod (order 10), Body (11), ArmReel (12), HandGrip (13), Simbol/Awan (14), Icebox (15).
 
 | Momen | Slot | Set |
 |---|---|---|
@@ -173,6 +173,7 @@ Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 192
 ### Background, matahari, awan, cipratan — SUDAH TERPASANG
 - `Env_Pantai/BG` = `Env_Pantai_BG` (Sorting Order -10), arah asli dari artist. Nelayan berdiri di karang kiri tengah dan memancing ke kanan.
 - `Env_Laut/BG` = `Env_Laut_BG` dari artist (sudah ada perahu). Nelayan berdiri di perahu.
+- **Peti es diam** = objek `IceBoxProp` (gambar peti dari pose Taruh Ikan, Scale 0.44, Order 9) di karang sebelah kanan nelayan, atau di perahu saat zona laut. Disembunyikan selama pose Taruh Ikan (lihat `Hide` di pose Put In Box), karena pose itu punya peti sendiri. `CatchTarget` (tujuan lompatan ikan) ada di atas peti ini.
 - **Posisi per zona:** `ZoneBackground` (di objek `Economy`) memindah `Fisherman`, `NearWaterPoint`, `FarWaterPoint` ke titik penanda `Env_Pantai/Spots/...` atau `Env_Laut/Spots/...` saat ganti zona. Mau geser posisi nelayan atau titik air di satu zona? Geser objek Spot-nya di Scene view, bukan objek aslinya.
 - **Langit per zona:** `SkyGradient` ada di dalam `Env_Pantai` dan `Env_Laut` (ukuran beda karena cakrawala laut lebih rendah). SkyTint otomatis melewati objek SkyGradient.
 - `Env_Langit` = matahari (-16) dan 3 awan (-15/-14), ikut diwarnai SkyTint.

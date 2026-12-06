@@ -18,6 +18,8 @@ public class FishermanPose : MonoBehaviour
         public Sprite sprite;
         [Tooltip("Posisi ujung joran (local position RodMount) di pose ini. Senar ditarik dari titik ini")]
         public Vector2 rodPosition;
+        [Tooltip("(Opsional) Objek yang disembunyikan selama pose ini, misal peti es diam saat pose Taruh Ikan punya peti sendiri")]
+        public GameObject[] hide;
 
         public bool HasArt => layers != null || sprite != null;
     }
@@ -148,6 +150,15 @@ public class FishermanPose : MonoBehaviour
         foreach (Pose p in AllPoses())
             if (p.layers != null) p.layers.SetActive(p.layers == shown.layers);
         if (body != null && shown.sprite != null) body.sprite = shown.sprite;
+
+        // Objek yang disembunyikan pose lain dimunculkan lagi, lalu sembunyikan milik pose ini.
+        foreach (Pose p in AllPoses())
+            if (p.hide != null)
+                foreach (GameObject h in p.hide)
+                    if (h != null) h.SetActive(true);
+        if (shown.hide != null)
+            foreach (GameObject h in shown.hide)
+                if (h != null) h.SetActive(false);
 
         if (rodMount != null)
             rodMount.localPosition = new Vector3(shown.rodPosition.x, shown.rodPosition.y, rodMount.localPosition.z);
