@@ -262,11 +262,13 @@ namespace Senayan.EditorTools
             lbTop.GetComponent<Image>().raycastTarget = false;
             lbBot.GetComponent<Image>().raycastTarget = false;
 
-            // 7. Tombol klik di mana saja untuk lanjut dialog
+            // 7. Tombol klik di mana saja untuk lanjut dialog (WAJIB raycastTarget = true!)
             GameObject advGo = CreateStretchImage("AdvanceButton", root.transform, null, new Color(0f, 0f, 0f, 0f));
+            Image advImg = advGo.GetComponent<Image>();
+            advImg.raycastTarget = true;
             Button advBtn = advGo.AddComponent<Button>();
             advBtn.transition = Selectable.Transition.None;
-            advBtn.targetGraphic = advGo.GetComponent<Image>();
+            advBtn.targetGraphic = advImg;
 
             // 8. Kotak Dialog Bawah bertema Senayan
             GameObject dlgBox = new GameObject("DialogueBox", typeof(RectTransform), typeof(Image));
@@ -275,8 +277,8 @@ namespace Senayan.EditorTools
             RectTransform dlgRt = (RectTransform)dlgBox.transform;
             dlgRt.anchorMin = dlgRt.anchorMax = new Vector2(0.5f, 0f);
             dlgRt.pivot = new Vector2(0.5f, 0f);
-            dlgRt.anchoredPosition = new Vector2(0f, 44f);
-            dlgRt.sizeDelta = new Vector2(1600f, 268f);
+            dlgRt.anchoredPosition = new Vector2(0f, 36f);
+            dlgRt.sizeDelta = new Vector2(1660f, 292f);
             Image dlgImg = dlgBox.GetComponent<Image>();
             dlgImg.color = ColCream;
             if (uiSprite != null) { dlgImg.sprite = uiSprite; dlgImg.type = Image.Type.Sliced; }
@@ -311,7 +313,7 @@ namespace Senayan.EditorTools
             if (uiSprite != null) { bImg.sprite = uiSprite; bImg.type = Image.Type.Sliced; }
             bImg.raycastTarget = false;
             EnsureOutlineAndShadow(badge, ColBrown, 3f, 4f);
-            Text speakerTxt = CreateStretchText("Text", badge.transform, "NARATOR", fontDisplay, 23, ColCream, TextAnchor.MiddleCenter);
+            Text speakerTxt = CreateStretchText("Text", badge.transform, "NARATOR", fontDisplay, 28, ColCream, TextAnchor.MiddleCenter);
             speakerTxt.raycastTarget = false;
 
             // Counter slide (kanan atas dalam kotak dialog)
@@ -322,24 +324,25 @@ namespace Senayan.EditorTools
             cntRt.anchorMin = cntRt.anchorMax = new Vector2(1f, 1f);
             cntRt.pivot = new Vector2(1f, 1f);
             cntRt.anchoredPosition = new Vector2(-26f, -18f);
-            cntRt.sizeDelta = new Vector2(160f, 34f);
+            cntRt.sizeDelta = new Vector2(180f, 38f);
             Text cntTxt = cntGo.GetComponent<Text>();
-            StyleText(cntTxt, fontDisplay, 19, ColNavy, TextAnchor.MiddleRight);
+            StyleText(cntTxt, fontDisplay, 24, ColNavy, TextAnchor.MiddleRight);
             cntTxt.text = "1 / 3";
             cntTxt.raycastTarget = false;
 
-            // Teks dialog utama (font lebih besar & nyaman dibaca!)
+            // Teks dialog utama (font besar 40px agar terbaca jelas termasuk di WebGL!)
             GameObject txtGo = new GameObject("DialogueText", typeof(RectTransform), typeof(Text));
             Undo.RegisterCreatedObjectUndo(txtGo, "Create DialogueText");
             txtGo.transform.SetParent(dlgBox.transform, false);
             RectTransform txtRt = (RectTransform)txtGo.transform;
             txtRt.anchorMin = Vector2.zero;
             txtRt.anchorMax = Vector2.one;
-            txtRt.offsetMin = new Vector2(38f, 46f);
-            txtRt.offsetMax = new Vector2(-38f, -44f);
+            txtRt.offsetMin = new Vector2(40f, 48f);
+            txtRt.offsetMax = new Vector2(-40f, -46f);
             Text dlgTxt = txtGo.GetComponent<Text>();
-            StyleText(dlgTxt, fontBody, 29, ColBrown, TextAnchor.UpperLeft);
+            StyleText(dlgTxt, fontBody, 40, ColBrown, TextAnchor.UpperLeft);
             dlgTxt.lineSpacing = 1.12f;
+            dlgTxt.verticalOverflow = VerticalWrapMode.Overflow;
             dlgTxt.raycastTarget = false;
 
             // Prompt lanjut di kanan bawah kotak dialog
@@ -350,9 +353,9 @@ namespace Senayan.EditorTools
             prRt.anchorMin = prRt.anchorMax = new Vector2(1f, 0f);
             prRt.pivot = new Vector2(1f, 0f);
             prRt.anchoredPosition = new Vector2(-28f, 12f);
-            prRt.sizeDelta = new Vector2(460f, 34f);
+            prRt.sizeDelta = new Vector2(520f, 38f);
             Text prTxt = prGo.GetComponent<Text>();
-            StyleText(prTxt, fontBody, 21, ColOrange, TextAnchor.MiddleRight);
+            StyleText(prTxt, fontBody, 25, ColOrange, TextAnchor.MiddleRight);
             prTxt.text = "Klik / Spasi untuk lanjut ▶";
             prTxt.raycastTarget = false;
 
@@ -371,8 +374,9 @@ namespace Senayan.EditorTools
             narTxtRt.anchoredPosition = new Vector2(0f, 16f);
             narTxtRt.sizeDelta = new Vector2(1380f, 580f);
             Text narTxt = narTxtGo.GetComponent<Text>();
-            StyleText(narTxt, fontBody, 36, ColCream, TextAnchor.MiddleCenter);
-            narTxt.lineSpacing = 1.32f;
+            StyleText(narTxt, fontBody, 44, ColCream, TextAnchor.MiddleCenter);
+            narTxt.lineSpacing = 1.28f;
+            narTxt.verticalOverflow = VerticalWrapMode.Overflow;
             narTxt.raycastTarget = false;
 
             GameObject narPrGo = new GameObject("NarratorPromptText", typeof(RectTransform), typeof(Text));

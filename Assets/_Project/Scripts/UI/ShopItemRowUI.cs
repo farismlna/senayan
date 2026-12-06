@@ -1,10 +1,11 @@
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Satu baris barang habis pakai di toko (umpan merah, umpan kuning, set pancing).
+// Satu baris barang habis pakai di toko (umpan merah, set pancing) + kotak informasi kecil saat di-hover.
 // Mirip ShopRowUI, tapi menampilkan jumlah yang dimiliki, bukan level.
-public class ShopItemRowUI : MonoBehaviour
+public class ShopItemRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     [Header("Sumber Data")]
     [SerializeField] private Shop shop;
@@ -19,6 +20,12 @@ public class ShopItemRowUI : MonoBehaviour
     [Tooltip("Teks tombol kalau barang sekali beli sudah dibeli (placeholder, boleh diganti tim)")]
     [SerializeField] private string soldOutLabel = "TERBUKA";
 
+    private void Awake()
+    {
+        Image bg = GetComponent<Image>();
+        if (bg != null) bg.raycastTarget = true;
+    }
+
     private void OnEnable()
     {
         buyButton.onClick.AddListener(HandleClick);
@@ -29,6 +36,7 @@ public class ShopItemRowUI : MonoBehaviour
     {
         buyButton.onClick.RemoveListener(HandleClick);
         shop.OnItemBought -= HandleBought;
+        ShopTooltipUI.Hide(this);
     }
 
     private void Start()
@@ -58,4 +66,29 @@ public class ShopItemRowUI : MonoBehaviour
         transform.DOKill(true);
         transform.DOPunchScale(Vector3.one * 0.1f, 0.3f, 6).SetLink(gameObject);
     }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        Font sampleFont = ownedText != null ? ownedText.font : (priceText != null ? priceText.font : null);
+        ShopTooltipUI.Show(this, transform, sampleFont, GetTitle(), GetDescription());
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        ShopTooltipUI.Hide(this);
+    }
+
+    private string GetTitle() => item switch
+    {
+        Shop.ItemType.UmpanMerah => "UMPAN MERAH",
+        Shop.ItemType.SetPancing => "SET PANCING",
+        _                        => item.ToString()
+    };
+
+    private string GetDescription() => item switch
+    {
+        Shop.ItemType.UmpanMerah => "Pasang pakai tombol 2 saat melaut. Dijamin 100% anti-sampah (tidak akan dapat sampah)!",
+        Shop.ItemType.SetPancing => "Menambah +1 stok Set Pancing (maks 3/3) jika senar putus. Jika 0/3, hari langsung berakhir!",
+        _                        => ""
+    };
 }

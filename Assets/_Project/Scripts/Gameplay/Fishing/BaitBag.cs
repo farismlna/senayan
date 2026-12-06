@@ -38,6 +38,13 @@ public class BaitBag : MonoBehaviour
 
     private void Update()
     {
+        // Pengaman ekstra: kapan pun stok umpan terpilih habis (<= 0), langsung otomatis kembali ke Tanpa Umpan!
+        if (Selected != BaitType.None && Count(Selected) <= 0)
+        {
+            Selected = BaitType.None;
+            OnChanged?.Invoke();
+        }
+
         if (PauseMenu.IsPaused) return; // saat pause, input diabaikan
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
@@ -70,8 +77,14 @@ public class BaitBag : MonoBehaviour
     {
         BaitType used = Selected;
         if (used == BaitType.None) return used;
+        if (counts[(int)used] <= 0)
+        {
+            Selected = BaitType.None;
+            OnChanged?.Invoke();
+            return BaitType.None;
+        }
 
-        counts[(int)used]--;
+        counts[(int)used] = Mathf.Max(0, counts[(int)used] - 1);
         if (counts[(int)used] <= 0) Selected = BaitType.None;
         OnChanged?.Invoke();
         return used;

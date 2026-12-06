@@ -32,6 +32,10 @@ public class BaitHudUI : MonoBehaviour
     private static readonly Color ColBuffIdleBg   = new Color(0.141f, 0.196f, 0.282f, 0.9f); // #243248 navy redup
     private static readonly Color ColBuffActiveFg = new Color(0.231f, 0.169f, 0.137f, 1f);   // #3B2B23 cokelat tajam
     private static readonly Color ColBuffIdleFg   = new Color(0.75f, 0.78f, 0.84f, 0.85f);
+    private static readonly Color ColSelectedBg   = new Color(0.965f, 0.937f, 0.886f, 1f);   // #F6EFE2 krem terang
+    private static readonly Color ColUnselectedBg = new Color(0.18f, 0.24f, 0.34f, 0.92f);
+    private static readonly Color ColSelectedFg   = new Color(0.231f, 0.169f, 0.137f, 1f);
+    private static readonly Color ColUnselectedFg = new Color(0.85f, 0.87f, 0.90f, 0.9f);
 
     private void Awake()
     {
@@ -88,7 +92,11 @@ public class BaitHudUI : MonoBehaviour
             }
 
             int count = baitBag.Count(type);
+            bool isSelected = baitBag.Selected == type;
             baitLabels[i].text = type == BaitBag.BaitType.None ? baitNames[i] : $"{baitNames[i]} x{count}";
+            baitLabels[i].color = isSelected ? ColSelectedFg : ColUnselectedFg;
+            Image btnBg = baitButtons[i].GetComponent<Image>();
+            if (btnBg != null) btnBg.color = isSelected ? ColSelectedBg : ColUnselectedBg;
             baitButtons[i].interactable = baitBag.CanChange && (type == BaitBag.BaitType.None || count > 0);
         }
 

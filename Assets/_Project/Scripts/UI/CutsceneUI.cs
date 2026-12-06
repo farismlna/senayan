@@ -108,6 +108,36 @@ public class CutsceneUI : MonoBehaviour
         IsPlaying = false;
         if (fisherRoot != null) fisherBaseScale = fisherRoot.localScale;
         if (juraganRoot != null) juraganBaseScale = juraganRoot.localScale;
+        // Pastikan area klik penuh AdvanceButton selalu menerima klik mouse!
+        if (advanceButton != null && advanceButton.targetGraphic != null)
+            advanceButton.targetGraphic.raycastTarget = true;
+
+        // Pastikan font dialog & narator besar dan sangat mudah dibaca (termasuk di jendela WebGL kecil!)
+        if (dialogueBox != null)
+        {
+            RectTransform dRt = (RectTransform)dialogueBox.transform;
+            dRt.anchoredPosition = new Vector2(0f, 36f);
+            dRt.sizeDelta = new Vector2(1660f, 292f);
+        }
+        if (dialogueText != null)
+        {
+            dialogueText.fontSize = 40;
+            dialogueText.lineSpacing = 1.12f;
+            dialogueText.verticalOverflow = VerticalWrapMode.Overflow;
+            RectTransform tRt = dialogueText.rectTransform;
+            tRt.offsetMin = new Vector2(40f, 48f);
+            tRt.offsetMax = new Vector2(-40f, -46f);
+        }
+        if (speakerNameText != null) speakerNameText.fontSize = 28;
+        if (promptText != null) promptText.fontSize = 25;
+        if (counterText != null) counterText.fontSize = 24;
+        if (narratorCenterText != null)
+        {
+            narratorCenterText.fontSize = 44;
+            narratorCenterText.lineSpacing = 1.28f;
+            narratorCenterText.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+        if (narratorPromptText != null) narratorPromptText.fontSize = 26;
     }
 
     private void OnDestroy()
