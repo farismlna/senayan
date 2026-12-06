@@ -10,10 +10,10 @@ public class Debt : MonoBehaviour
     [Header("Utang (angka sementara)")]
     [Tooltip("Utang awal (Rupiah)")]
     [SerializeField] private int totalDebt = 300000;
-    [Tooltip("Setoran minimum tiap magrib. Elemen 0 = hari 1. Hari terakhir (tidak ada di daftar) = harus lunas")]
-    [SerializeField] private int[] minimumPerDay = { 30000, 50000 };
-    [Tooltip("Bunga per malam dari sisa utang. 0.2 = 20%. 0 = tanpa bunga")]
-    [SerializeField, Range(0f, 1f)] private float interestRate = 0.2f;
+    [Tooltip("Setoran minimum tiap magrib. Elemen 0 = hari 1 (0 = bebas strategi). Hari terakhir (tidak ada di daftar) = harus lunas")]
+    [SerializeField] private int[] minimumPerDay = { 0, 0 };
+    [Tooltip("Bunga per malam dari sisa utang. 0 = tanpa bunga agar pemain bebas menghitung strategi")]
+    [SerializeField, Range(0f, 1f)] private float interestRate = 0f;
 
     public int Remaining { get; private set; }
     public bool IsPaidOff => Remaining <= 0;

@@ -18,9 +18,10 @@ public class RhythmUI : MonoBehaviour
     [SerializeField] private float startX = 330f;
 
     [Header("Not")]
-    [Tooltip("Gambar not. Jumlahnya minimal sama dengan not terbanyak (3 + tier 4 = 7)")]
+    [Tooltip("Gambar not. Otomatis diperluas saat runtime jika pola Zona Laut lebih dari 7 not")]
     [SerializeField] private Image[] noteImages;
     [SerializeField] private Color pendingColor = Color.white;
+    [SerializeField] private Color burstColor = new Color(0.965f, 0.788f, 0.431f, 1f);
     [SerializeField] private Color missedColor = new Color(0.9f, 0.2f, 0.15f, 1f);
 
     [Header("Info")]
@@ -36,6 +37,24 @@ public class RhythmUI : MonoBehaviour
     {
         targetNormalColor = targetImage.color;
         targetPos = target.anchoredPosition;
+        EnsureNotePool(12);
+    }
+
+    // Pastikan pool not cukup untuk pola cepat Zona Laut (hingga 12 not) tanpa perlu setup manual berulang.
+    private void EnsureNotePool(int minCount)
+    {
+        if (noteImages == null || noteImages.Length == 0 || noteImages.Length >= minCount) return;
+        Image template = noteImages[noteImages.Length - 1];
+        Image[] expanded = new Image[minCount];
+        for (int i = 0; i < noteImages.Length; i++) expanded[i] = noteImages[i];
+        for (int i = noteImages.Length; i < minCount; i++)
+        {
+            Image clone = Instantiate(template, template.transform.parent);
+            clone.name = $"Note_{i + 1}";
+            clone.enabled = false;
+            expanded[i] = clone;
+        }
+        noteImages = expanded;
     }
 
     private void OnEnable()
@@ -75,7 +94,9 @@ public class RhythmUI : MonoBehaviour
             // Sembunyikan yang belum masuk jalur atau sudah jauh lewat lingkaran.
             img.enabled = t <= 1f && x > targetX - 120f;
             img.rectTransform.anchoredPosition = new Vector2(x, targetPos.y);
-            img.color = note.state == RhythmFinish.NoteState.Missed ? missedColor : pendingColor;
+            img.color = note.state == RhythmFinish.NoteState.Missed
+                ? missedColor
+                : (note.isBurst ? burstColor : pendingColor);
         }
     }
 

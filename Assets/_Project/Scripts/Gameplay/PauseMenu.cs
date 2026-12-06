@@ -46,7 +46,7 @@ public class PauseMenu : MonoBehaviour
 
     private void Update()
     {
-        if (Tutorial.IsFreezing) return;
+        if (Tutorial.IsFreezing || CutsceneUI.IsPlaying || CreditsUI.IsPlaying) return;
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
         if (!kb.escapeKey.wasPressedThisFrame && !kb.pKey.wasPressedThisFrame) return;

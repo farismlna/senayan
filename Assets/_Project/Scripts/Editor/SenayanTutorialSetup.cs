@@ -175,6 +175,7 @@ namespace Senayan.EditorTools
             RectTransform rhythmTarget  = FindRect(canvasTf, "RhythmPanel");
             RectTransform boxBtnTarget  = FindRect(canvasTf, "BoxWedge") ?? FindRect(canvasTf, "BoxOpenButton");
             RectTransform dockBtnTarget = FindRect(canvasTf, "GoDockButton");
+            RectTransform baitHudTarget = FindRect(canvasTf, "BaitHud");
 
             var desiredSteps = new List<(Tutorial.Step step, string text, RectTransform target, Vector2 pos, TutorialUI.PointerSide side, bool hide)>
             {
@@ -247,6 +248,11 @@ namespace Senayan.EditorTools
                 (Tutorial.Step.JunkCaught,
                     "Waduh dapat sampah hahaha, gapapa mengurangi pencemaran lingkungan",
                     null, new Vector2(0f, 120f), TutorialUI.PointerSide.Bottom, false),
+
+                // Pengingat (sekali per sesi) saat pertama kali senar/set pancing putus -> sorot BaitHud!
+                (Tutorial.Step.TackleBrokenHint,
+                    "Senar putus! Stok Set Pancing berkurang. Jangan lupa upgrade Senar & Kail di Dermaga supaya lebih kuat!",
+                    baitHudTarget, new Vector2(-520f, -305f), TutorialUI.PointerSide.Bottom, false),
             };
 
             SerializedObject so = new SerializedObject(tutUI);

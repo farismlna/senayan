@@ -34,7 +34,7 @@ public class IceBox : MonoBehaviour
     public bool IsOpen { get; private set; }
     public Vector2Int GridSize => gridPerLevel[Mathf.Clamp(level - 1, 0, gridPerLevel.Length - 1)];
     public int Capacity => GridSize.x * GridSize.y;
-    public bool CanOpen => cast.State == CastController.CastState.Idle && (cast.CanCast || location.IsAtDock);
+    public bool CanOpen => !DayCycle.IsTimeUpGlobal && cast.State == CastController.CastState.Idle && (cast.CanCast || location.IsAtDock);
 
     public int UsedSlots
     {

@@ -29,6 +29,8 @@ public class TitleUI : MonoBehaviour
     [SerializeField] private Button quitButton;
     [Tooltip("(Opsional) Induk karakter nelayan di Menu Utama untuk napas pelan seperti di in-game")]
     [SerializeField] private RectTransform characterRoot;
+    [Tooltip("(Opsional) Cutscene pembuka sebelum Hari 1 dimulai")]
+    [SerializeField] private CutsceneUI cutscene;
 
     private void OnEnable()
     {
@@ -89,12 +91,15 @@ public class TitleUI : MonoBehaviour
         startButton.interactable = false;
         WebFocus.FocusCanvas(); // supaya Spasi langsung berfungsi tanpa klik lagi
         // Pudarkan layar Menu Utama dulu sampai bersih (SetUpdate(true) agar tidak ikut freeze),
-        // BARU mulai Hari 1 & tutorial supaya Menu Utama tidak pernah bertumpuk dengan dialog tutorial!
+        // lalu putar Cutscene Premis Awal (jika ada), baru mulai Hari 1 & tutorial!
         group.DOKill();
         group.DOFade(0f, 0.35f).SetUpdate(true).SetLink(gameObject).OnComplete(() =>
         {
             Hide();
-            dayCycle.StartGame();
+            if (cutscene != null)
+                cutscene.Play(CutsceneUI.StoryId.Opening, () => dayCycle.StartGame());
+            else
+                dayCycle.StartGame();
         });
     }
 

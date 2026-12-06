@@ -24,6 +24,7 @@ public class DayCycle : MonoBehaviour
     [SerializeField] private CastController cast;
     [SerializeField] private BiteSystem bite;
     [SerializeField] private ReelMinigame minigame;
+    [SerializeField] private RhythmFinish rhythm;
     [SerializeField] private LocationController location;
     [SerializeField] private FishMarket market;
     [SerializeField] private IceBox iceBox;
@@ -61,8 +62,11 @@ public class DayCycle : MonoBehaviour
     // Masih ada level berikutnya setelah lunas?
     public bool HasNextLevel => LevelIndex < LevelCount - 1;
     public int TotalDays => totalDays;
+    public float WarningHour => warningHour;
     public bool ShowsTitle => showTitle;
     public Phase Current { get; private set; }
+    // True selama magrib sedang antre menunggu tarikan terakhir / Box Es selesai (mencegah exploit buka box manual).
+    public static bool IsTimeUpGlobal { get; private set; }
     public float TimeLeft { get; private set; }
     // Dinyalakan tutorial: waktu menuju magrib berhenti sementara.
     public bool TimePaused { get; set; }
@@ -102,15 +106,37 @@ public class DayCycle : MonoBehaviour
     private bool savedLaut;
     private FishData.Zone savedZone;
     private bool warned; // peringatan magrib hari ini sudah dikirim
+    private float timeUpCatchSettleTimer; // jeda singkat agar ikan terakhir mendarat & masuk inventory sebelum magrib
+
+    private void Awake()
+    {
+        IsTimeUpGlobal = false;
+        if (rhythm == null) rhythm = FindFirstObjectByType<RhythmFinish>();
+    }
+
+    private void OnDestroy()
+    {
+        IsTimeUpGlobal = false;
+    }
 
     private void OnEnable()
     {
         tackle.OnEmpty += HandleTackleEmpty;
+        if (bite != null) bite.OnFishCaught += HandleFishCaughtDuringTimeUp;
     }
 
     private void OnDisable()
     {
         tackle.OnEmpty -= HandleTackleEmpty;
+        if (bite != null) bite.OnFishCaught -= HandleFishCaughtDuringTimeUp;
+        IsTimeUpGlobal = false;
+    }
+
+    private void HandleFishCaughtDuringTimeUp(FishData fish, float weight)
+    {
+        if (Current != Phase.TimeUp) return;
+        // Beri jeda 1.45 detik supaya animasi ikan mendarat di perahu & masuk Box Es tuntas sebelum layar Setoran!
+        timeUpCatchSettleTimer = 1.45f;
     }
 
     // Set pancing habis: hari langsung berakhir (magrib dimulai setelah kail kembali).
@@ -160,16 +186,33 @@ public class DayCycle : MonoBehaviour
                 {
                     TimeLeft = 0f;
                     Current = Phase.TimeUp;
-                    Debug.Log("Waktu habis! Selesaikan tarikan, lalu pulang.");
+                    IsTimeUpGlobal = true;
+                    timeUpCatchSettleTimer = 0f;
+                    Debug.Log("Waktu habis! Magrib masuk antrean — selesaikan strike/ikan terakhir dulu.");
                 }
                 break;
 
             case Phase.TimeUp:
-                // Tidak boleh melempar lagi. Ikan yang sedang ditarik boleh diselesaikan dulu.
+                // Tidak boleh melempar ulang atau buka box manual lagi.
                 cast.CanCast = false;
-                if (cast.State == CastController.CastState.Waiting) bite.CancelAndReelIn();
-                // Kalau Box Es sedang terbuka (misal menata ikan baru yang belum muat), tunggu sampai pemain menutupnya.
-                if (cast.State == CastController.CastState.Idle && !iceBox.IsOpen) StartMagrib();
+                bool activeStrikeOrFight = bite.IsBiting || minigame.IsActive || (rhythm != null && rhythm.IsActive);
+                // Hanya gulung pelampung jika belum ada sambaran/strike — jika sedang strike/minigame, biarkan selesai dulu!
+                if (cast.State == CastController.CastState.Waiting && !activeStrikeOrFight)
+                    bite.CancelAndReelIn();
+
+                if (timeUpCatchSettleTimer > 0f)
+                    timeUpCatchSettleTimer -= Time.deltaTime;
+
+                // Prioritaskan Box Es jika penuh (Pending != null / masih terbuka), tunggu ikan masuk inventory selesai,
+                // baru picu Magrib tanpa celah!
+                bool readyForMagrib = !activeStrikeOrFight
+                    && cast.State == CastController.CastState.Idle
+                    && !iceBox.IsOpen
+                    && iceBox.Pending == null
+                    && timeUpCatchSettleTimer <= 0f
+                    && !Tutorial.IsFreezing
+                    && !Tutorial.IsJunkDialogPending;
+                if (readyForMagrib) StartMagrib();
                 break;
         }
     }
@@ -179,6 +222,8 @@ public class DayCycle : MonoBehaviour
         Day = day;
         TimeLeft = dayDuration;
         Current = Phase.Playing;
+        IsTimeUpGlobal = false;
+        timeUpCatchSettleTimer = 0f;
         warned = false;
         EndedByTackle = false;
         tackle.Refill(); // stok set pancing penuh lagi tiap pagi
@@ -194,6 +239,7 @@ public class DayCycle : MonoBehaviour
 
     private void StartMagrib()
     {
+        IsTimeUpGlobal = false;
         // Pulang otomatis, isi box es terjual.
         location.SetPlaceInstant(LocationController.Place.Dock);
         market.SellAll();

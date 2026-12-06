@@ -30,7 +30,9 @@ public class HudUI : MonoBehaviour
     [Tooltip("Teks target setor malam ini, supaya pemain tahu batasnya sebelum magrib")]
     [SerializeField] private Text minimumText;
     [Tooltip("{0} = minimum setor hari ini (placeholder, boleh diganti tim)")]
-    [SerializeField] private string minimumFormat = "Setoran Min. Hari Ini: {0}";
+    [SerializeField] private string minimumFormat = "Wajib Lunas Hari Ini: {0}";
+    [Tooltip("Teks saat hari 1-2 tanpa minimum setor wajib (bebas strategi)")]
+    [SerializeField] private string freeDayText = "Setoran Hari Ini: Bebas (Lunas Hari 3)";
 
     [Header("Efek")]
     [Tooltip("Lama angka uang berhitung naik (detik)")]
@@ -41,10 +43,18 @@ public class HudUI : MonoBehaviour
     private int shownMoney;      // angka uang yang sedang tampil (bisa tertinggal saat animasi)
     private Tween moneyTween;
     private Color boxNormalColor;
+    private Text goDockLabel;
+    private string defaultGoDockText = "KE DERMAGA";
 
     private void Awake()
     {
         boxNormalColor = boxText.color;
+        if (goDockButton != null)
+        {
+            goDockLabel = goDockButton.GetComponentInChildren<Text>(true);
+            if (goDockLabel != null && !string.IsNullOrWhiteSpace(goDockLabel.text))
+                defaultGoDockText = goDockLabel.text;
+        }
     }
 
     private void OnEnable()
@@ -75,9 +85,11 @@ public class HudUI : MonoBehaviour
 
     private void Update()
     {
-        // Tombol hanya tampil di laut, dan hanya bisa diklik saat kail tidak di air.
+        // Tombol hanya tampil di laut, dan hanya bisa diklik saat kail tidak di air & belum mau magrib.
         goDockButton.gameObject.SetActive(location.Current == LocationController.Place.Sea);
         goDockButton.interactable = location.CanGoToDock;
+        if (goDockLabel != null)
+            goDockLabel.text = location.BlockedByMagrib ? "SUDAH MAU MAGRIB" : defaultGoDockText;
 
         // Tombol pindah zona hanya di laut, dan disembunyikan kalau zona dikunci oleh level.
         zoneButton.gameObject.SetActive(location.Current == LocationController.Place.Sea && !location.ZoneLocked);
@@ -86,7 +98,9 @@ public class HudUI : MonoBehaviour
         else zoneLabel.text = location.LautUnlocked ? toLautText : lautLockedText;
 
         if (dayCycle != null && minimumText != null && dayCycle.Day > 0)
-            minimumText.text = string.Format(minimumFormat, MoneyFormat.ToRupiah(dayCycle.Minimum));
+            minimumText.text = dayCycle.Minimum <= 0
+                ? freeDayText
+                : string.Format(minimumFormat, MoneyFormat.ToRupiah(dayCycle.Minimum));
     }
 
     private void HandleMoneyChanged(int newMoney)

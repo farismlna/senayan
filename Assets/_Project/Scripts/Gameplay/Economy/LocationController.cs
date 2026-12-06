@@ -13,6 +13,8 @@ public class LocationController : MonoBehaviour
     [SerializeField] private CastController cast;
     [Tooltip("Diberi tahu zona sekarang, supaya ikan yang muncul sesuai zona")]
     [SerializeField] private BiteSystem bite;
+    [Tooltip("Untuk mencegah transisi dermaga/laut saat sudah mau magrib")]
+    [SerializeField] private DayCycle dayCycle;
 
     [Header("Perjalanan")]
     [Tooltip("Lama perjalanan laut <-> dermaga (detik)")]
@@ -24,13 +26,22 @@ public class LocationController : MonoBehaviour
     [SerializeField] private FishData.Zone startZone = FishData.Zone.Pantai;
 
     public Place Current { get; private set; } = Place.Sea;
+    public Place TravelDestination { get; private set; } = Place.Sea;
     public bool IsAtDock => Current == Place.Dock;
     public float TravelProgress01 { get; private set; }   // 0 sampai 1 selama berlayar
     public FishData.Zone CurrentZone { get; private set; }
     public bool LautUnlocked { get; private set; }
 
-    // Boleh ke dermaga hanya saat di laut dan kail tidak sedang di air.
-    public bool CanGoToDock => Current == Place.Sea && cast.State == CastController.CastState.Idle;
+    // Cegah transisi tempat saat sudah memasuki peringatan magrib atau sisa waktu tidak cukup untuk berlayar!
+    public bool BlockedByMagrib => dayCycle != null
+        && (dayCycle.Current != DayCycle.Phase.Playing
+            || dayCycle.ClockHour >= dayCycle.WarningHour
+            || dayCycle.TimeLeft <= travelTime + 10f);
+
+    // Boleh ke dermaga hanya saat di laut, kail tidak sedang di air, dan belum mau magrib.
+    public bool CanGoToDock => Current == Place.Sea && cast.State == CastController.CastState.Idle && !BlockedByMagrib;
+    // Boleh melaut dari dermaga hanya saat di dermaga dan belum mau magrib.
+    public bool CanGoToSea => Current == Place.Dock && !BlockedByMagrib;
     // Dinyalakan DayCycle kalau memakai sistem level: zona ditentukan level, tidak bisa pindah sendiri.
     public bool ZoneLocked { get; set; }
     // Pindah zona: syaratnya sama dengan ke dermaga, dan Zona Laut harus sudah dibuka.
@@ -38,6 +49,11 @@ public class LocationController : MonoBehaviour
 
     public event Action<Place> OnPlaceChanged;
     public event Action<FishData.Zone> OnZoneChanged;
+
+    private void Awake()
+    {
+        if (dayCycle == null) dayCycle = FindFirstObjectByType<DayCycle>();
+    }
 
     private void Start()
     {
@@ -53,7 +69,7 @@ public class LocationController : MonoBehaviour
     // Dari dermaga kembali ke zona terakhir.
     public void GoToSea()
     {
-        if (Current != Place.Dock) return;
+        if (!CanGoToSea) return;
         StartCoroutine(Travel(Place.Sea, travelTime, CurrentZone));
     }
 
@@ -93,6 +109,7 @@ public class LocationController : MonoBehaviour
 
     private IEnumerator Travel(Place destination, float duration, FishData.Zone zone)
     {
+        TravelDestination = destination;
         SetPlace(Place.Traveling);
         cast.CanCast = false;
 

@@ -28,13 +28,13 @@ public class Shop : MonoBehaviour
     [SerializeField] private ReelMinigame minigame;
     [SerializeField] private IceBox iceBox;
 
-    [Header("Daftar Upgrade (harga sementara)")]
+    [Header("Daftar Upgrade")]
     [SerializeField] private Upgrade[] upgrades =
     {
-        new Upgrade { type = UpgradeType.Joran, prices = new[] { 25000, 80000 } },
-        new Upgrade { type = UpgradeType.Kail,  prices = new[] { 20000, 60000 } },
-        new Upgrade { type = UpgradeType.Senar, prices = new[] { 15000, 45000 } },
-        new Upgrade { type = UpgradeType.BoxEs, prices = new[] { 20000, 60000 } },
+        new Upgrade { type = UpgradeType.Joran, prices = new[] { 25000, 95000 } },
+        new Upgrade { type = UpgradeType.Kail,  prices = new[] { 20000, 75000 } },
+        new Upgrade { type = UpgradeType.Senar, prices = new[] { 15000, 55000 } },
+        new Upgrade { type = UpgradeType.BoxEs, prices = new[] { 10000, 50000 } },
     };
 
     // Barang habis pakai (bukan upgrade).

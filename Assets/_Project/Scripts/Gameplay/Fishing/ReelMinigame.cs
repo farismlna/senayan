@@ -128,7 +128,7 @@ public class ReelMinigame : MonoBehaviour
         if (rhythmIntroTimer > 0f)
         {
             rhythmIntroTimer -= Time.deltaTime;
-            if (rhythmIntroTimer <= 0f) rhythm.Begin(CurrentFish.tier);
+            if (rhythmIntroTimer <= 0f) rhythm.Begin(CurrentFish.tier, CurrentFish.zone);
             return;
         }
 
@@ -181,7 +181,7 @@ public class ReelMinigame : MonoBehaviour
                 InRhythm = true;
                 OnBarFull?.Invoke();
                 if (rhythmIntroTime > 0f) rhythmIntroTimer = rhythmIntroTime;
-                else rhythm.Begin(CurrentFish.tier);
+                else rhythm.Begin(CurrentFish.tier, CurrentFish.zone);
                 return;
             }
             Finish();

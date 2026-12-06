@@ -99,10 +99,10 @@ public class CatchPopupUI : MonoBehaviour
         string price = MoneyFormat.ToRupiah(fish.GetPrice(weight));
         if (fish.isJunk)
         {
-            // Saat tutorial menampilkan dialog freeze khusus sampah pertama kali, jangan tampilkan toast dobel yang ikut freeze.
-            if (Tutorial.IsFreezing) return;
-            // Sampah pakai alert kecil, bukan reveal besar
-            ShowSmallAlert(string.Format(junkFormat, fish.fishName, weight, price), badColor);
+            // Saat tutorial akan/sedang menampilkan dialog freeze khusus sampah pertama kali, jangan tampilkan toast dobel.
+            if (Tutorial.IsFreezing || Tutorial.IsJunkDialogPending) return;
+            // Sampah pakai alert kecil, menunggu sampah mendarat ke karakter dulu (~revealDelay)!
+            ShowSmallAlert(string.Format(junkFormat, fish.fishName, weight, price), badColor, revealDelay);
             return;
         }
 
@@ -166,7 +166,7 @@ public class CatchPopupUI : MonoBehaviour
             .SetLink(gameObject);
     }
 
-    private void ShowSmallAlert(string message, Color color)
+    private void ShowSmallAlert(string message, Color color, float delay = 0f)
     {
         if (smallAlertGroup == null || smallAlertText == null)
         {
@@ -179,12 +179,17 @@ public class CatchPopupUI : MonoBehaviour
         Transform t = smallAlertGroup.transform;
         t.DOKill();
 
-        smallAlertText.text = message;
-        smallAlertText.color = color;
         smallAlertGroup.alpha = 0f;
-        t.localScale = Vector3.one * 0.88f;
 
-        alertSeq = DOTween.Sequence()
+        alertSeq = DOTween.Sequence();
+        if (delay > 0f) alertSeq.AppendInterval(delay);
+        alertSeq
+            .AppendCallback(() =>
+            {
+                smallAlertText.text = message;
+                smallAlertText.color = color;
+                t.localScale = Vector3.one * 0.88f;
+            })
             .Append(smallAlertGroup.DOFade(1f, 0.16f))
             .Join(t.DOScale(1f, 0.2f).SetEase(Ease.OutBack))
             .AppendInterval(smallAlertTime)

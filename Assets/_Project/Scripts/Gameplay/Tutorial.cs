@@ -25,7 +25,8 @@ public class Tutorial : MonoBehaviour
         IntroCast = 11,   // DIALOG FREEZE: intro sebelum lemparan pertama (Spasi / Lanjut)
         ReelIntro = 12,   // DIALOG FREEZE: tepat saat ikan pertama terkait (Spasi / Lanjut)
         LiveBaitCast = 13,// aksi: lempar ulang dengan pelampung kuning (Umpan Hidup)
-        JunkCaught = 14   // BRANCHING DIALOG FREEZE (sekali per sesi): saat pertama kali dapat sampah!
+        JunkCaught = 14,  // BRANCHING DIALOG FREEZE (sekali per sesi): saat pertama kali dapat sampah!
+        TackleBrokenHint = 15 // DIALOG FREEZE (sekali per sesi): pengingat upgrade alat saat pertama kali senar/set pancing putus!
     }
 
     [Header("Sumber Event")]
@@ -44,9 +45,12 @@ public class Tutorial : MonoBehaviour
     private static bool finishedThisSession;
     private static bool liveBaitHintShown;
     private static bool junkHintShown;
+    private static bool tackleBrokenHintShown;
 
     // True selama dialog freeze-frame sedang menahan game (Time.timeScale = 0).
     public static bool IsFreezing { get; private set; }
+    // True saat sedang menunggu animasi sampah mendarat ke karakter sebelum dialog JunkCaught muncul.
+    public static bool IsJunkDialogPending { get; private set; }
     // Mencegah tombol Spasi penutup dialog (misal di langkah Dock) ikut memicu lemparan di frame yang sama.
     public static int ConsumeSpaceFrame { get; private set; } = -1;
 
@@ -61,13 +65,17 @@ public class Tutorial : MonoBehaviour
         || Current == Step.ReelIntro
         || Current == Step.LiveBait
         || Current == Step.JunkCaught
+        || Current == Step.TackleBrokenHint
         || Current == Step.OpenBox
         || Current == Step.Dock
         || Current == Step.LiveBaitHint;
 
     // Tombol Lanjut tampil di semua langkah dialog freeze-frame (sebagai opsi selain menekan tombol prompt).
     public bool NeedsNextButton => IsFreezeStep;
-    public bool IsShowingHint => Current == Step.LiveBaitHint || (Current == Step.JunkCaught && !IsActive);
+    public bool IsShowingHint =>
+        Current == Step.LiveBaitHint
+        || (Current == Step.JunkCaught && !IsActive)
+        || (Current == Step.TackleBrokenHint && !IsActive);
 
     // Nomor langkah berurutan untuk penghitung UI ("Langkah X/Y").
     public int DisplayStepIndex => Current switch
@@ -99,16 +107,25 @@ public class Tutorial : MonoBehaviour
     // Jeda menunggu ikan mendarat di perahu & CatchPopup selesai 100% sebelum memunculkan dialog Box Es.
     private bool waitingOpenBox;
     private float pendingOpenBoxTimer;
+    // Jeda menunggu sampah melompat sampai ke karakter (~1.35 detik) sebelum memunculkan dialog Sampah pertama kali.
+    private float pendingJunkTimer;
+    private bool junkOutsideTourPending;
+    // Jeda singkat setelah set pancing pertama kali putus sebelum muncul dialog pengingat upgrade di Dermaga.
+    private bool waitingTackleHint;
+    private float pendingTackleHintTimer;
+    private bool tackleOutsideTourPending;
 
     private void Awake()
     {
         IsFreezing = false;
+        IsJunkDialogPending = false;
         ConsumeSpaceFrame = -1;
     }
 
     private void OnDestroy()
     {
         SetFreeze(false);
+        IsJunkDialogPending = false;
         ClearScriptedFlags();
     }
 
@@ -148,6 +165,40 @@ public class Tutorial : MonoBehaviour
 
     private void Update()
     {
+        if (IsJunkDialogPending && !PauseMenu.IsPaused)
+        {
+            pendingJunkTimer -= Time.deltaTime;
+            if (pendingJunkTimer <= 0f)
+            {
+                IsJunkDialogPending = false;
+                pendingJunkTimer = 0f;
+                if (junkOutsideTourPending)
+                {
+                    junkOutsideTourPending = false;
+                    dayCycle.TimePaused = true;
+                }
+                GoTo(Step.JunkCaught);
+            }
+            return;
+        }
+
+        if (waitingTackleHint && !PauseMenu.IsPaused)
+        {
+            pendingTackleHintTimer -= Time.deltaTime;
+            if (pendingTackleHintTimer <= 0f)
+            {
+                waitingTackleHint = false;
+                pendingTackleHintTimer = 0f;
+                if (tackleOutsideTourPending)
+                {
+                    tackleOutsideTourPending = false;
+                    dayCycle.TimePaused = true;
+                }
+                GoTo(Step.TackleBrokenHint);
+            }
+            return;
+        }
+
         if (waitingOpenBox && !PauseMenu.IsPaused)
         {
             pendingOpenBoxTimer -= Time.deltaTime;
@@ -197,6 +248,7 @@ public class Tutorial : MonoBehaviour
             case Step.Dock:
             case Step.LiveBaitHint:
             case Step.JunkCaught:
+            case Step.TackleBrokenHint:
                 if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
                 {
                     ConsumeSpaceFrame = Time.frameCount;
@@ -220,6 +272,12 @@ public class Tutorial : MonoBehaviour
         inLiveBaitDemoCatch = false;
         waitingOpenBox = false;
         pendingOpenBoxTimer = 0f;
+        IsJunkDialogPending = false;
+        pendingJunkTimer = 0f;
+        junkOutsideTourPending = false;
+        waitingTackleHint = false;
+        pendingTackleHintTimer = 0f;
+        tackleOutsideTourPending = false;
         bite.TutorialForceTier1 = true;
         minigame.TutorialForceEscape = false;
         dayCycle.TimePaused = true;
@@ -247,6 +305,7 @@ public class Tutorial : MonoBehaviour
                 GoTo(Step.LiveBaitCast);
                 break;
             case Step.JunkCaught:
+            case Step.TackleBrokenHint:
                 if (IsActive)
                 {
                     // Masih di dalam tour: kembali melempar sampai dapat IKAN ASLI baru lanjut ke Box Es!
@@ -254,7 +313,7 @@ public class Tutorial : MonoBehaviour
                 }
                 else
                 {
-                    // Dipicu di luar tour saat pertama kali dapat sampah: tutup dialog & lanjutkan waktu.
+                    // Dipicu di luar tour: tutup dialog & lanjutkan waktu.
                     HideHint();
                 }
                 break;
@@ -334,6 +393,12 @@ public class Tutorial : MonoBehaviour
         inLiveBaitDemoCatch = false;
         waitingOpenBox = false;
         pendingOpenBoxTimer = 0f;
+        IsJunkDialogPending = false;
+        pendingJunkTimer = 0f;
+        junkOutsideTourPending = false;
+        waitingTackleHint = false;
+        pendingTackleHintTimer = 0f;
+        tackleOutsideTourPending = false;
         if (bite != null) bite.TutorialForceTier1 = false;
         if (minigame != null) minigame.TutorialForceEscape = false;
     }
@@ -366,7 +431,7 @@ public class Tutorial : MonoBehaviour
 
     private void HandleReeledIn()
     {
-        if (!IsActive) return;
+        if (!IsActive || IsJunkDialogPending || waitingOpenBox || waitingTackleHint) return;
         if (Current == Step.WaitBite || Current == Step.Hook)
             GoTo(inLiveBaitDemoCatch ? Step.LiveBaitCast : Step.Cast);
     }
@@ -412,8 +477,13 @@ public class Tutorial : MonoBehaviour
             {
                 if (!junkHintShown)
                 {
+                    // Tunggu sampah selesai melompat sampai ke karakter (~1.35s) baru munculkan dialog freeze-frame!
                     junkHintShown = true;
-                    GoTo(Step.JunkCaught);
+                    SetFreeze(false);
+                    OnStepChanged?.Invoke(Step.Done);
+                    IsJunkDialogPending = true;
+                    junkOutsideTourPending = false;
+                    pendingJunkTimer = 1.35f;
                 }
                 else
                 {
@@ -423,12 +493,13 @@ public class Tutorial : MonoBehaviour
                 return;
             }
 
-            // Di luar tour: kalau ini pertama kali dapat sampah dalam sesi, tampilkan dialog cabang sekali!
+            // Di luar tour: kalau ini pertama kali dapat sampah dalam sesi, tunggu sampah sampai ke karakter dulu!
             if (!junkHintShown && enableTutorial)
             {
                 junkHintShown = true;
-                dayCycle.TimePaused = true;
-                GoTo(Step.JunkCaught);
+                IsJunkDialogPending = true;
+                junkOutsideTourPending = true;
+                pendingJunkTimer = 1.35f;
             }
             return;
         }
@@ -464,6 +535,21 @@ public class Tutorial : MonoBehaviour
 
     private void HandleSnapped()
     {
+        // Pertama kali set pancing/senar putus dalam sesi: munculkan dialog pengingat upgrade di Dermaga!
+        if (!tackleBrokenHintShown && enableTutorial)
+        {
+            tackleBrokenHintShown = true;
+            if (IsActive)
+            {
+                SetFreeze(false);
+                OnStepChanged?.Invoke(Step.Done);
+            }
+            waitingTackleHint = true;
+            tackleOutsideTourPending = !IsActive;
+            pendingTackleHintTimer = 0.55f;
+            return;
+        }
+
         if (!IsActive) return;
         if (Current == Step.Hook || Current == Step.Reel || Current == Step.Rhythm)
             GoTo(bite.LiveBaitTier > 0 ? Step.LiveBaitCast : Step.Cast);

@@ -58,16 +58,20 @@ public class SetoranUI : MonoBehaviour
         group.blocksRaycasts = visible;
         if (!visible) return;
 
-        // Teks di bawah ini placeholder, boleh diganti tim.
         // Bunga 0 (dimatikan) = baris bunga tidak ditampilkan.
-        string interest = !dayCycle.HasInterestTonight ? "Hari terakhir: harus lunas"
+        string minLine = dayCycle.Minimum <= 0
+            ? "Minimum setor: Bebas (boleh Rp0 untuk simpan modal)"
+            : !dayCycle.HasInterestTonight
+                ? $"Wajib lunas hari ini: {MoneyFormat.ToRupiah(dayCycle.Minimum)}"
+                : $"Minimum setor: {MoneyFormat.ToRupiah(dayCycle.Minimum)}";
+        string interest = !dayCycle.HasInterestTonight ? "Hari terakhir: wajib lunas"
             : debt.InterestRate > 0f ? $"Bunga malam ini {Mathf.RoundToInt(debt.InterestRate * 100)}% dari sisa utang"
-            : "";
+            : "Tanpa bunga — atur sendiri cicilan atau simpan untuk upgrade";
         infoText.text =
             $"Magrib hari {dayCycle.Day}\n" +
             $"Uang: {MoneyFormat.ToRupiah(wallet.Money)}\n" +
             $"Sisa utang: {MoneyFormat.ToRupiah(debt.Remaining)}\n" +
-            $"Minimum setor: {MoneyFormat.ToRupiah(dayCycle.Minimum)}\n" +
+            $"{minLine}\n" +
             interest;
         amountText.text = MoneyFormat.ToRupiah(amount);
 

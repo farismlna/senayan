@@ -20,7 +20,8 @@ namespace Senayan.EditorTools
         private static readonly string[] TabLabels =
         {
             "1. First Tour (Tutorial)",
-            "2. Label Placeholder UI"
+            "2. Label Placeholder UI",
+            "3. Cutscene & Credits"
         };
 
         private static readonly Dictionary<Tutorial.Step, string> StepTriggers = new Dictionary<Tutorial.Step, string>
@@ -38,7 +39,8 @@ namespace Senayan.EditorTools
             { Tutorial.Step.UseBox,       "Aksi (tanpa gelap): maju saat pemain menutup Box Es" },
             { Tutorial.Step.Dock,         "FREEZE DIALOG: tekan Spasi/Enter atau Lanjut (Tour selesai)" },
             { Tutorial.Step.LiveBaitHint, "FREEZE DIALOG (di luar tour): muncul sekali saat umpan hidup pertama" },
-            { Tutorial.Step.JunkCaught,   "BRANCHING FREEZE DIALOG (sekali per sesi): saat pertama kali dapat sampah" },
+            { Tutorial.Step.JunkCaught,       "BRANCHING FREEZE DIALOG (sekali per sesi): saat pertama kali dapat sampah" },
+            { Tutorial.Step.TackleBrokenHint, "FREEZE DIALOG (sekali per sesi): pengingat upgrade saat pertama kali set pancing putus" },
         };
 
         private struct FieldSpec
@@ -82,7 +84,8 @@ namespace Senayan.EditorTools
 
             scrollPos = EditorGUILayout.BeginScrollView(scrollPos);
             if (activeTab == 0) DrawTourTab();
-            else DrawPlaceholdersTab();
+            else if (activeTab == 1) DrawPlaceholdersTab();
+            else DrawCutsceneAndCreditsTab();
             EditorGUILayout.EndScrollView();
 
             DrawFooter();
@@ -536,6 +539,81 @@ namespace Senayan.EditorTools
                     EditorGUILayout.HelpBox($"Kode format '{token}' hilang! Pertahankan '{token}' agar angka/nama tampil otomatis.", MessageType.Warning);
                 }
             }
+        }
+
+        // =====================================================================
+        // TAB 3: CUTSCENE (4 CERITA) & CREDIT SCENE
+        // =====================================================================
+        private void DrawCutsceneAndCreditsTab()
+        {
+            CutsceneUI cutsceneUI = FindFirstObjectByType<CutsceneUI>(FindObjectsInactive.Include);
+            CreditsUI creditsUI = FindFirstObjectByType<CreditsUI>(FindObjectsInactive.Include);
+
+            if (cutsceneUI == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "CutscenePanel belum terpasang di scene. Jalankan menu 'Senayan > Fase 5 - Setup Cutscene, Credits & Ekonomi Bebas' terlebih dahulu!",
+                    MessageType.Warning);
+            }
+            else
+            {
+                SerializedObject so = new SerializedObject(cutsceneUI);
+                so.Update();
+
+                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                EditorGUILayout.LabelField("Ilustrasi Utama Meja Makan Keluarga (1 Slot untuk Semua Scene Meja Makan)", EditorStyles.boldLabel);
+                EditorGUILayout.PropertyField(so.FindProperty("familyDiningCg"), new GUIContent("Family Dining CG"));
+                EditorGUILayout.EndVertical();
+
+                EditorGUILayout.Space(6f);
+
+                DrawCutsceneListBox(so, "openingSlides",     "1. Cutscene Premis Awal (Setelah Klik Mulai Melaut)");
+                DrawCutsceneListBox(so, "level1ClearSlides", "2. Cutscene Lunas Level 1 (Setelah Klik LANJUT -> Masuk Level 2 Laut)");
+                DrawCutsceneListBox(so, "level2WonSlides",   "3. Cutscene Lunas Level 2 (Setelah Klik LANJUT -> Credits -> Menu Utama)");
+                DrawCutsceneListBox(so, "lostSlides",        "4. Cutscene Gagal Hari 3 (Lose to Win: Pulang Makan Bersama Keluarga)");
+
+                if (so.ApplyModifiedProperties())
+                {
+                    EditorUtility.SetDirty(cutsceneUI);
+                    MarkActiveSceneDirty();
+                }
+            }
+
+            EditorGUILayout.Space(8f);
+
+            if (creditsUI != null)
+            {
+                SerializedObject cso = new SerializedObject(creditsUI);
+                cso.Update();
+
+                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+                EditorGUILayout.LabelField("Credit Scene (Setelah Cutscene Lunas Level 2 -> Kembali ke Menu Utama)", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("Tambahkan nama anggota tim & peran di bagian atas teks credit di bawah:", EditorStyles.wordWrappedMiniLabel);
+                SerializedProperty bodyProp = cso.FindProperty("creditsBody");
+                if (bodyProp != null)
+                {
+                    EditorGUI.BeginChangeCheck();
+                    string next = EditorGUILayout.TextArea(bodyProp.stringValue ?? "", GUILayout.MinHeight(240f));
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        bodyProp.stringValue = next;
+                        cso.ApplyModifiedProperties();
+                        EditorUtility.SetDirty(creditsUI);
+                        MarkActiveSceneDirty();
+                    }
+                }
+                EditorGUILayout.EndVertical();
+            }
+        }
+
+        private static void DrawCutsceneListBox(SerializedObject so, string propName, string title)
+        {
+            SerializedProperty prop = so.FindProperty(propName);
+            if (prop == null) return;
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            EditorGUILayout.PropertyField(prop, new GUIContent(title), true);
+            EditorGUILayout.EndVertical();
+            EditorGUILayout.Space(4f);
         }
 
         private static void MarkActiveSceneDirty()
