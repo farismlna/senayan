@@ -15,6 +15,8 @@ public class DepthPanelUI : MonoBehaviour
     [Header("Panel")]
     [Tooltip("CanvasGroup panel, untuk menyembunyikan panel saat tidak sedang melempar/menunggu")]
     [SerializeField] private CanvasGroup group;
+    [Tooltip("Centang: panel hanya tampil saat mengatur power (Spasi ditahan), lalu sembunyi setelah kail dilempar supaya pelampung tidak tertutup")]
+    [SerializeField] private bool onlyWhileCharging = true;
 
     [Header("Pengukur")]
     [Tooltip("Batang pengukur. Pivot Y = 1 (atas)")]
@@ -55,8 +57,8 @@ public class DepthPanelUI : MonoBehaviour
     {
         CastController.CastState state = cast.State;
         bool charging = state == CastController.CastState.Charging;
-        bool show = (charging || state == CastController.CastState.Flying || state == CastController.CastState.Waiting)
-                    && !minigame.IsActive;
+        bool afterCast = state == CastController.CastState.Flying || state == CastController.CastState.Waiting;
+        bool show = (charging || (!onlyWhileCharging && afterCast)) && !minigame.IsActive;
         group.alpha = show ? 1f : 0f;
         if (!show) return;
 

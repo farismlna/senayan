@@ -176,8 +176,10 @@ public class BiteSystem : MonoBehaviour
             }
 
             FishData fish = PickFish(cast.CurrentDepth);
-            SetLiveBaitTier(0); // umpan hidup habis dimakan begitu ada yang menyambar
-            if (fish == null) continue; // tidak ada ikan di kedalaman ini
+            // Umpan hidup habis dimakan begitu ada yang menyambar. Warna pelampung tetap kuning
+            // sampai tarikan selesai (dikembalikan di RefreshBobberColor), supaya pemain tahu ini ikan besar.
+            LiveBaitTier = 0;
+            if (fish == null) { RefreshBobberColor(); continue; } // tidak ada ikan di kedalaman ini
 
             // Ada yang menyambar!
             bitingFish = fish;
@@ -192,6 +194,7 @@ public class BiteSystem : MonoBehaviour
             IsBiting = false;
             bobber.StopBite();
             Debug.Log("Terlambat! Ikan lepas.");
+            RefreshBobberColor();
             OnFishMissed?.Invoke();
         }
     }
@@ -216,6 +219,7 @@ public class BiteSystem : MonoBehaviour
     private void HandleCaught(FishData fish, float weight)
     {
         Debug.Log($"Dapat {fish.fishName} {weight:0.0} kg, harga Rp{fish.GetPrice(weight)}");
+        RefreshBobberColor();
         OnFishCaught?.Invoke(fish, weight);
         cast.ReelIn();
     }
@@ -236,6 +240,7 @@ public class BiteSystem : MonoBehaviour
         }
 
         Debug.Log($"{fish.fishName} lepas.");
+        RefreshBobberColor();
         OnFishEscaped?.Invoke(fish);
         cast.ReelIn();
     }
@@ -243,9 +248,13 @@ public class BiteSystem : MonoBehaviour
     private void HandleLineSnapped(FishData fish)
     {
         Debug.Log($"Senar putus! {fish.fishName} kabur membawa kail.");
+        RefreshBobberColor();
         OnLineSnapped?.Invoke();
         cast.ReelIn();
     }
+
+    // Samakan warna pelampung dengan umpan hidup sekarang (dipakai setelah tarikan ikan umpan hidup selesai).
+    private void RefreshBobberColor() => bobber.SetLiveBait(LiveBaitTier > 0);
 
     // Hapus umpan hidup yang belum terpakai (dipakai DayCycle saat hari baru dimulai).
     public void ClearLiveBait() => SetLiveBaitTier(0);

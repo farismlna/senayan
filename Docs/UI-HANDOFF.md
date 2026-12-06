@@ -187,7 +187,9 @@ Art artist ada di `Art/Characters/Fisher/<Pose>/` (sudah di-crop dari kanvas 192
 - Posisi diatur di `Juragan` (Pos X 420, Pos Y 260). Kalau layout panel berubah, geser objek ini saja.
 - Image juragan tidak menghalangi klik (Raycast Target mati).
 
-- Layer Rod dari artist masih berisi gambar senar. Saat kail di air, senar gambar dan senar kode tampil bersamaan. Kalau artist mengirim Rod **tanpa senar**, cukup timpa file PNG-nya (nama sama). Posisinya mungkin perlu digeser sedikit kalau ukuran crop berubah.
+- Layer Rod sudah versi **tanpa senar** dari artist. Senar yang terlihat hanya senar kode (FishingLine, putih).
+- Ikon ikan di panel IKUTI IKAN = `UI_Ikon_IkanMisteri` dari artist (field `Fish Image` di ReelMinigameUI dikosongkan supaya gambarnya tidak diganti kode).
+- Panel kedalaman (DepthPanelUI) hanya tampil saat mengatur power (`Only While Charging`), supaya pelampung tidak tertutup saat menunggu.
 
 ### SFX → komponen **GameAudio** dan **UiClickSound**
 File ada di `Assets/_Project/Audio/SFX/`. Usulan (boleh diganti setelah didengar):
