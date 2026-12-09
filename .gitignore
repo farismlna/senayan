@@ -121,3 +121,6 @@ InitTestScene*.unity*
 /project.yaml
 /project.local.yaml
 /production/
+
+# graphify knowledge graph output (lokal)
+/graphify-out/
